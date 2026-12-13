@@ -10,8 +10,8 @@
         "releaseNotes": ""
     },
     "desktop-macos": {
-        "version": "2.5.2",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/TerminalSSH-2.5.2-arm64.dmg",
+        "version": "2.6.2",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.6.2-arm64.dmg",
         "releaseNotes": ""
     },
     "android": {

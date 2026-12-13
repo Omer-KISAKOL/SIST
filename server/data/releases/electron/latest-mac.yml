@@ -1,11 +1,11 @@
-version: 2.5.2
+version: 2.6.2
 files:
-  - url: TerminalSSH-2.5.2-arm64-mac.zip
-    sha512: t8AuKW/Q+lW2A4V5CJuo9YclTDzBZ+T3VqE46TcQVN3ZLTREpLSp9FYhQKW3tJ2CG0eBrhCIyUfJsxOm+1nMmQ==
-    size: 129755774
-  - url: TerminalSSH-2.5.2-arm64.dmg
-    sha512: VT4n8K7ouwIB3+QKsOsIh3Z8JYFFE1+0Y2fEWzekfKbUBUcIs8Z92R70mh/bWoUjjZwN4iJRwh8qcnMHW3vq7g==
-    size: 129606038
-path: TerminalSSH-2.5.2-arm64-mac.zip
-sha512: t8AuKW/Q+lW2A4V5CJuo9YclTDzBZ+T3VqE46TcQVN3ZLTREpLSp9FYhQKW3tJ2CG0eBrhCIyUfJsxOm+1nMmQ==
-releaseDate: '2026-11-30T08:43:18.740Z'
+  - url: SIST-2.6.2-arm64-mac.zip
+    sha512: 1WNG3Y0EYu712JDoN4IZA7wihQhFHZD/kDMMdPmmc3i/2svNRzWL6FqQQQBR8vVWh4MnkFLWy1WRodC47UTxeA==
+    size: 129714690
+  - url: SIST-2.6.2-arm64.dmg
+    sha512: xI5oqHer9MrS9Fbe/3gtb5GR/KuN0ilFNYxITe2yXfWN5elgZaPIU7F2NskbMJJwXI5ZCygdE19KdPPjuPPEkw==
+    size: 129572907
+path: SIST-2.6.2-arm64-mac.zip
+sha512: 1WNG3Y0EYu712JDoN4IZA7wihQhFHZD/kDMMdPmmc3i/2svNRzWL6FqQQQBR8vVWh4MnkFLWy1WRodC47UTxeA==
+releaseDate: '2026-12-13T07:57:28.629Z'
