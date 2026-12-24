@@ -1,11 +1,11 @@
 import type { ConnectRequest } from '@shared/contracts/ssh'
 import type { SftpConnectRequest } from '@shared/contracts/sftp'
 
-import { resolveConnectRequest } from './connect-resolver'
+import { resolveConnectRequest, type ResolvedConnectRequest } from './connect-resolver'
 
 export async function resolveSftpConnectRequest(
   request: SftpConnectRequest,
-): Promise<ConnectRequest> {
+): Promise<ResolvedConnectRequest> {
   const baseRequest: ConnectRequest = {
     profileId: request.profileId,
     host: request.host,

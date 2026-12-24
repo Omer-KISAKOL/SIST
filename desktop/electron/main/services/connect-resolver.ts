@@ -1,9 +1,15 @@
 import type { ConnectRequest } from '@shared/contracts/ssh'
 
-import { privateKeyResolverPath } from './private-key-resolver'
 import { profileManager } from './profile-manager'
 
-export async function resolveConnectRequest(request: ConnectRequest): Promise<ConnectRequest> {
+/** Yalnızca ana süreçte kullanılır; anahtar içeriği arayüze ya da diske yazılmaz. */
+export interface ResolvedConnectRequest extends ConnectRequest {
+  privateKeyContent?: string
+}
+
+export async function resolveConnectRequest(
+  request: ConnectRequest,
+): Promise<ResolvedConnectRequest> {
   if (!request.profileId) {
     return request
   }
@@ -14,7 +20,7 @@ export async function resolveConnectRequest(request: ConnectRequest): Promise<Co
     throw new Error('Profil bulunamadı.')
   }
 
-  const resolved: ConnectRequest = {
+  const resolved: ResolvedConnectRequest = {
     ...request,
     profileId: profile.id,
     host: profile.host,
@@ -30,13 +36,14 @@ export async function resolveConnectRequest(request: ConnectRequest): Promise<Co
     return resolved
   }
 
-  const privateKeyContent = profileManager.resolvePrivateKeyContent(profile)
-  resolved.privateKeyPath = privateKeyResolverPath(
-    request.privateKeyPath ?? profileManager.resolvePrivateKeyPath(profile),
-    privateKeyContent,
-  )
+  resolved.privateKeyPath =
+    request.privateKeyPath ?? profileManager.resolvePrivateKeyPath(profile)
 
   if (!resolved.privateKeyPath) {
+    resolved.privateKeyContent = profileManager.resolvePrivateKeyContent(profile)
+  }
+
+  if (!resolved.privateKeyPath && !resolved.privateKeyContent) {
     throw new Error('Özel anahtar dosyası seçilmeli.')
   }
 

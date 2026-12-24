@@ -406,12 +406,14 @@ export function AppShell({ appVersion }: AppShellProps) {
     setSettingsOpen(true)
   }, [])
   const showAuthGate = !auth.isLoading && !auth.isReadyForApp && !offlineMode
+  // `profiles` nesnesi her render'da yenilenir; efekt yalnızca sabit `refresh` fonksiyonuna bağlanmalı.
+  const refreshProfiles = profiles.refresh
 
   useEffect(() => {
     if (auth.isReadyForApp && !auth.isLoading) {
-      void profiles.refresh()
+      void refreshProfiles()
     }
-  }, [auth.isReadyForApp, auth.isLoading, profiles])
+  }, [auth.isReadyForApp, auth.isLoading, refreshProfiles])
 
   useEffect(() => {
     if (!auth.isReadyForApp || !auth.user || offlineMode || migrationChecked) {

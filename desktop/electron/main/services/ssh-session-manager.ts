@@ -4,7 +4,6 @@ import { webContents } from 'electron'
 import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
 
 import type {
-  ConnectRequest,
   ConnectResponse,
   ConnectionStatus,
   SshDataEvent,
@@ -12,6 +11,8 @@ import type {
 } from '@shared/contracts/ssh'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 
+import { CommandLineTracker } from './command-line-tracker'
+import type { ResolvedConnectRequest } from './connect-resolver'
 import { buildServerKey, operationalTimelineStore } from './operational-timeline-store'
 import { hostVerificationService } from './host-verification-service'
 import { logger } from './logger'
@@ -36,18 +37,18 @@ interface Session {
   stream: ClientChannel | null
   status: ConnectionStatus
   webContentsId: number
-  connectRequest: ConnectRequest
+  connectRequest: ResolvedConnectRequest
   timeoutId: ReturnType<typeof setTimeout> | null
   serverKey: string
   profileName: string | null
-  commandLineBuffer: string
+  commandTracker: CommandLineTracker
   closeLogged: boolean
 }
 
 export class SshSessionManager {
   private readonly sessions = new Map<string, Session>()
 
-  async connect(webContentsId: number, request: ConnectRequest): Promise<ConnectResponse> {
+  async connect(webContentsId: number, request: ResolvedConnectRequest): Promise<ConnectResponse> {
     const sessionId = randomUUID()
     const client = new Client()
 
@@ -70,7 +71,10 @@ export class SshSessionManager {
         profileId: request.profileId,
       }),
       profileName,
-      commandLineBuffer: '',
+      commandTracker: new CommandLineTracker(
+        () => session.connectRequest.cols,
+        (command) => this.recordCommand(session, command),
+      ),
       closeLogged: false,
     }
 
@@ -209,7 +213,7 @@ export class SshSessionManager {
       throw new Error('Aktif bir SSH oturumu bulunamadı.')
     }
 
-    this.trackCommandInput(session, data)
+    session.commandTracker.observeInput(data)
     session.stream.write(data)
   }
 
@@ -353,7 +357,9 @@ export class SshSessionManager {
 
   private attachStreamHandlers(session: Session, stream: ClientChannel): void {
     stream.on('data', (chunk: Buffer) => {
-      this.emitData(session, chunk.toString('utf8'))
+      const data = chunk.toString('utf8')
+      session.commandTracker.observeOutput(data)
+      this.emitData(session, data)
     })
 
     stream.on('close', () => {
@@ -394,38 +400,16 @@ export class SshSessionManager {
     clearCachedIntelligence(session.sessionId)
   }
 
-  private trackCommandInput(session: Session, data: string): void {
-    for (const char of data) {
-      if (char === '\r' || char === '\n') {
-        const command = session.commandLineBuffer.trim()
-        session.commandLineBuffer = ''
-
-        if (command.length > 0 && command.length <= 400) {
-          operationalTimelineStore.append({
-            serverKey: session.serverKey,
-            host: session.connectRequest.host,
-            profileId: session.connectRequest.profileId ?? null,
-            profileName: session.profileName,
-            type: 'command',
-            summary: command.length > 72 ? `${command.slice(0, 72)}…` : command,
-            detail: command,
-          })
-        }
-
-        continue
-      }
-
-      if (char === '\u007f' || char === '\b') {
-        session.commandLineBuffer = session.commandLineBuffer.slice(0, -1)
-        continue
-      }
-
-      if (char >= ' ' || char === '\t') {
-        if (session.commandLineBuffer.length < 512) {
-          session.commandLineBuffer += char
-        }
-      }
-    }
+  private recordCommand(session: Session, command: string): void {
+    operationalTimelineStore.append({
+      serverKey: session.serverKey,
+      host: session.connectRequest.host,
+      profileId: session.connectRequest.profileId ?? null,
+      profileName: session.profileName,
+      type: 'command',
+      summary: command.length > 72 ? `${command.slice(0, 72)}…` : command,
+      detail: command,
+    })
   }
 
   private finalizeSession(session: Session, status: ConnectionStatus, message?: string): void {
