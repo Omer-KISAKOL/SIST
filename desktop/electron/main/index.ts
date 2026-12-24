@@ -14,6 +14,7 @@ import { registerSnippetHandlers } from './ipc/snippet.handlers'
 import { registerSftpHandlers } from './ipc/sftp.handlers'
 import { registerServerOpsHandlers } from './ipc/server-ops.handlers'
 import { registerSshHandlers } from './ipc/ssh.handlers'
+import { removeLegacyTemporaryKeys } from './services/legacy-key-cleanup'
 import { operationalTimelineStore } from './services/operational-timeline-store'
 import { clearApplicationMenu } from './application-menu'
 import {
@@ -109,7 +110,9 @@ registerSftpHandlers()
 registerServerOpsHandlers()
 
 app.whenReady().then(() => {
+  operationalTimelineStore.purgeLegacyCommands()
   operationalTimelineStore.purgeExpired()
+  void removeLegacyTemporaryKeys()
   clearApplicationMenu()
   const mainWindow = createMainWindow()
   bindDesktopAutoUpdaterWindow(mainWindow)

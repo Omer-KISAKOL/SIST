@@ -2,8 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import type { ConnectConfig } from 'ssh2'
 
-import type { ConnectRequest } from '@shared/contracts/ssh'
-
+import type { ResolvedConnectRequest } from './connect-resolver'
 import { formatHostFingerprint } from './fingerprint'
 import { hostVerificationService } from './host-verification-service'
 import { knownHostsStore } from './known-hosts-store'
@@ -13,7 +12,7 @@ import { createPasswordlessAuthHandler } from './ssh-passwordless-auth'
 export const CONNECTION_TIMEOUT_MS = 15_000
 
 export async function buildSshConnectConfig(
-  request: ConnectRequest,
+  request: ResolvedConnectRequest,
   sessionId: string,
   webContentsId: number,
 ): Promise<ConnectConfig> {
@@ -42,6 +41,14 @@ export async function buildSshConnectConfig(
     }
   }
 
+  if (request.privateKeyContent) {
+    return {
+      ...baseConfig,
+      privateKey: request.privateKeyContent,
+      passphrase: request.passphrase,
+    }
+  }
+
   if (!request.privateKeyPath) {
     throw new Error('Özel anahtar dosyası seçilmeli.')
   }
@@ -66,7 +73,7 @@ export async function buildSshConnectConfig(
 
 async function verifyHostKey(
   hostKey: Buffer,
-  request: ConnectRequest,
+  request: ResolvedConnectRequest,
   sessionId: string,
   webContentsId: number,
   verify: (approved: boolean) => void,

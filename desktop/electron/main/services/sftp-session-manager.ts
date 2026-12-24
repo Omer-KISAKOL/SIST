@@ -4,7 +4,6 @@ import path from 'node:path'
 import { webContents } from 'electron'
 import { Client, type SFTPWrapper } from 'ssh2'
 
-import type { ConnectRequest } from '@shared/contracts/ssh'
 import type {
   FileEntry,
   FileEntryKind,
@@ -13,6 +12,7 @@ import type {
 } from '@shared/contracts/sftp'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 
+import type { ResolvedConnectRequest } from './connect-resolver'
 import { mapSshError } from './ssh-errors'
 import { buildSshConnectConfig, CONNECTION_TIMEOUT_MS } from './ssh-connection-builder'
 import { hostVerificationService } from './host-verification-service'
@@ -54,7 +54,7 @@ function toRemoteKind(mode: number): FileEntryKind {
 export class SftpSessionManager {
   private readonly sessions = new Map<string, SftpSession>()
 
-  async connect(webContentsId: number, request: ConnectRequest): Promise<SftpConnectResponse> {
+  async connect(webContentsId: number, request: ResolvedConnectRequest): Promise<SftpConnectResponse> {
     const sessionId = randomUUID()
     const client = new Client()
 

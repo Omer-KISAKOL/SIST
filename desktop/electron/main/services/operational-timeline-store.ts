@@ -10,6 +10,8 @@ import type {
 
 interface TimelineStoreSchema {
   events: OperationalTimelineEvent[]
+  /** Tuş vuruşlarından kaydedilmiş eski komutlar temizlendi mi? */
+  legacyCommandsPurged?: boolean
 }
 
 export function buildServerKey(input: {
@@ -48,6 +50,22 @@ export class OperationalTimelineStore {
     }
 
     return kept.length
+  }
+
+  /**
+   * Eski sürümler komutları tuş vuruşlarından kaydettiği için parola içerebilir.
+   * Bu kayıtları bir kez siler; bağlantı gibi diğer olaylar korunur.
+   */
+  purgeLegacyCommands(): void {
+    if (this.store.get('legacyCommandsPurged')) {
+      return
+    }
+
+    this.store.set(
+      'events',
+      this.store.get('events').filter((event) => event.type !== 'command'),
+    )
+    this.store.set('legacyCommandsPurged', true)
   }
 
   append(input: {
