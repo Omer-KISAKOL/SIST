@@ -3,6 +3,7 @@ import { ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 import {
   assertConnectRequest,
+  assertDataAckPayload,
   assertDisconnectPayload,
   assertResizePayload,
   assertWritePayload,
@@ -38,6 +39,15 @@ export function registerSshHandlers(): void {
       sshSessionManager.write(event.sender.id, payload.sessionId, payload.data)
     }),
   )
+
+  ipcMain.on(IPC_CHANNELS.ssh.dataAck, (event, input: unknown) => {
+    try {
+      const payload = assertDataAckPayload(input)
+      sshSessionManager.acknowledgeData(event.sender.id, payload.sessionId, payload.length)
+    } catch {
+      logger.warn('Geçersiz terminal veri onayı yok sayıldı')
+    }
+  })
 
   ipcMain.handle(
     IPC_CHANNELS.ssh.resize,

@@ -16,7 +16,7 @@ function isAppLocale(value: unknown): value is AppLocale {
   return value === 'tr' || value === 'en'
 }
 
-function isSafeDownloadUrl(value: string): boolean {
+function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' || url.protocol === 'http:'
@@ -52,12 +52,20 @@ export function registerAppHandlers(): void {
   })
 
   ipcMain.handle(IPC_CHANNELS.app.openUpdateDownload, async (_event, downloadUrl: unknown) => {
-    if (typeof downloadUrl !== 'string' || !isSafeDownloadUrl(downloadUrl)) {
+    if (typeof downloadUrl !== 'string' || !isHttpUrl(downloadUrl)) {
       throw new Error('Geçersiz indirme adresi.')
     }
 
     await shell.openExternal(downloadUrl)
     return true
+  })
+
+  ipcMain.handle(IPC_CHANNELS.app.openExternal, async (_event, url: unknown) => {
+    if (typeof url !== 'string' || !isHttpUrl(url)) {
+      throw new Error('Geçersiz bağlantı adresi.')
+    }
+
+    await shell.openExternal(url)
   })
 
   ipcMain.handle(IPC_CHANNELS.app.syncLocale, (_event, payload: unknown) => {

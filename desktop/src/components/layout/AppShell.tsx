@@ -22,6 +22,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { useHostVerification } from '@/hooks/useHostVerification'
 import { useProfiles } from '@/hooks/useProfiles'
+import { useShortcuts } from '@/hooks/useShortcuts'
 import { useWorkspaceTabs } from '@/hooks/useWorkspaceTabs'
 import {
   DEFAULT_CONNECTION_FORM,
@@ -30,7 +31,14 @@ import {
 } from '@/lib/connection-form'
 import { dismissMigrationPrompt, isMigrationPromptDismissed } from '@/lib/migration-prompt'
 import { DEFAULT_SSH_PORT, formatSshTargetLabel } from '@/lib/parse-ssh-target'
+import type { ShortcutAction } from '@/lib/shortcuts'
+import {
+  changeFontSize,
+  DEFAULT_TERMINAL_SETTINGS,
+  updateTerminalSettings,
+} from '@/lib/terminal-settings'
 import { toUserErrorMessage } from '@/lib/user-error'
+import { getTabTitle } from '@/lib/workspace'
 
 import { SettingsDialog } from '@/components/settings/SettingsDialog'
 
@@ -73,8 +81,14 @@ export function AppShell({ appVersion }: AppShellProps) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [connectionFormTabId, setConnectionFormTabId] = useState<string | null>(null)
 
-  const handleTerminalData = useCallback((tabId: string, data: string) => {
-    terminalApisRef.current.get(tabId)?.write(data)
+  const handleTerminalData = useCallback((tabId: string, data: string, onDone: () => void) => {
+    const api = terminalApisRef.current.get(tabId)
+
+    if (api) {
+      api.write(data, onDone)
+    } else {
+      onDone()
+    }
   }, [])
 
   const handleTerminalMessage = useCallback((tabId: string, message: string) => {
@@ -372,6 +386,15 @@ export function AppShell({ appVersion }: AppShellProps) {
 
   const handleCloseTab = useCallback(
     async (tabId: string) => {
+      const closing = workspace.tabs.find((tab) => tab.id === tabId)
+
+      if (
+        closing?.status === 'connected' &&
+        !window.confirm(t('workspace.closeConnectedConfirm', { label: getTabTitle(closing) }))
+      ) {
+        return
+      }
+
       const willBeEmpty = workspace.tabs.filter((tab) => tab.id !== tabId).length === 0
       await workspace.closeTab(tabId)
       terminalApisRef.current.delete(tabId)
@@ -380,10 +403,12 @@ export function AppShell({ appVersion }: AppShellProps) {
         setView('servers')
       }
     },
-    [workspace],
+    [t, workspace],
   )
 
   const showWorkspace = view === 'workspace' && workspace.hasOpenTabs
+  // Sekme sırası değişince paneller DOM'da taşınmasın; kaydırma konumları sıfırlanır.
+  const panelTabs = [...workspace.tabs].sort((left, right) => (left.id < right.id ? -1 : 1))
   const isConnectBusy = workspace.isBusy || connectingProfileId !== null
   const serversModeActive =
     !settingsOpen && (view === 'servers' || view === 'form')
@@ -402,10 +427,97 @@ export function AppShell({ appVersion }: AppShellProps) {
     handleBackToServers()
   }, [handleBackToServers])
 
+  const handleCloseSettings = useCallback(() => {
+    setSettingsOpen(false)
+  }, [])
+
   const handleSelectSettingsMode = useCallback(() => {
     setSettingsOpen(true)
   }, [])
   const showAuthGate = !auth.isLoading && !auth.isReadyForApp && !offlineMode
+
+  const handleShortcut = (action: ShortcutAction, event: KeyboardEvent): boolean => {
+    if (showAuthGate) {
+      return false
+    }
+
+    const terminal =
+      showWorkspace && workspace.activeTabId
+        ? terminalApisRef.current.get(workspace.activeTabId)
+        : undefined
+    const inTerminal = event.target instanceof Element && event.target.closest('.terminal-surface')
+
+    switch (action) {
+      case 'newTab':
+        if (!event.repeat) {
+          workspace.addTerminalTab()
+          setView('workspace')
+        }
+        return true
+      case 'closeTab':
+        if (!event.repeat && showWorkspace && workspace.activeTabId) {
+          void handleCloseTab(workspace.activeTabId)
+        }
+        return true
+      case 'nextTab':
+      case 'previousTab':
+        if (workspace.hasOpenTabs) {
+          if (showWorkspace) {
+            workspace.cycleTab(action === 'nextTab' ? 1 : -1)
+          } else {
+            setView('workspace')
+          }
+        }
+        return true
+      case 'moveTabRight':
+      case 'moveTabLeft':
+        if (!showWorkspace) {
+          return false
+        }
+        workspace.moveActiveTab(action === 'moveTabRight' ? 1 : -1)
+        return true
+      case 'openSettings':
+        setSettingsOpen(true)
+        return true
+      case 'fontIncrease':
+      case 'fontDecrease':
+      case 'fontReset':
+        if (!terminal) {
+          return false
+        }
+        if (action === 'fontReset') {
+          updateTerminalSettings({ fontSize: DEFAULT_TERMINAL_SETTINGS.fontSize })
+        } else {
+          changeFontSize(action === 'fontIncrease' ? 1 : -1)
+        }
+        return true
+      case 'find':
+        terminal?.openSearch()
+        return terminal !== undefined
+      case 'copy':
+        // Metin kutularında olağan kopyala/yapıştır davranışı korunur.
+        if (!terminal || !inTerminal || !terminal.hasSelection()) {
+          return false
+        }
+        void terminal.copySelection()
+        return true
+      case 'paste':
+        if (!terminal || !inTerminal) {
+          return false
+        }
+        void terminal.pasteFromClipboard()
+        return true
+      case 'selectAll':
+      case 'clear':
+        if (!terminal || !inTerminal) {
+          return false
+        }
+        terminal[action]()
+        return true
+    }
+  }
+
+  useShortcuts(handleShortcut)
   // `profiles` nesnesi her render'da yenilenir; efekt yalnızca sabit `refresh` fonksiyonuna bağlanmalı.
   const refreshProfiles = profiles.refresh
 
@@ -639,22 +751,25 @@ export function AppShell({ appVersion }: AppShellProps) {
           }}
         />
 
-        {showWorkspace ? (
-          <div className="flex min-h-0 flex-1 flex-col">
+        {workspace.hasOpenTabs ? (
+          // Başka görünüme geçince kaldırılmaz; terminal içeriği kaybolur.
+          <div className={showWorkspace ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}>
             <WorkspaceTabBar
               tabs={workspace.tabs}
               activeTabId={workspace.activeTabId}
               onSelectTab={workspace.setActiveTabId}
               onCloseTab={(tabId) => void handleCloseTab(tabId)}
+              onMoveTab={workspace.moveTab}
+              onRenameTab={workspace.renameTab}
             />
 
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            {workspace.tabs.map((tab) =>
+            {panelTabs.map((tab) =>
               tab.type === 'terminal' ? (
                 <TerminalTabPanel
                   key={tab.id}
                   tab={tab}
-                  isActive={tab.id === workspace.activeTabId}
+                  isActive={showWorkspace && tab.id === workspace.activeTabId}
                   isBusy={tab.status === 'connecting' || tab.status === 'disconnecting'}
                   onReady={handleTerminalReady}
                   onInput={(tabId, data) => void workspace.writeToTerminalTab(tabId, data)}
@@ -691,7 +806,7 @@ export function AppShell({ appVersion }: AppShellProps) {
                 <SftpTabPanel
                   key={tab.id}
                   tab={tab}
-                  isActive={tab.id === workspace.activeTabId}
+                  isActive={showWorkspace && tab.id === workspace.activeTabId}
                   profiles={profiles.profiles}
                   profilesLoading={profiles.isLoading}
                   connectDisabled={isConnectBusy}
@@ -799,7 +914,7 @@ export function AppShell({ appVersion }: AppShellProps) {
       {settingsOpen ? (
         <SettingsDialog
           open
-          onClose={() => setSettingsOpen(false)}
+          onClose={handleCloseSettings}
           onProfilesChanged={() => void profiles.refresh()}
         />
       ) : null}

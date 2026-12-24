@@ -1,25 +1,48 @@
 import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon, type ISearchOptions } from '@xterm/addon-search'
+import { WebLinksAddon } from '@xterm/addon-web-links'
+import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { useAppearanceTheme } from '@/hooks/useAppearanceTheme'
 import { debounce } from '@/lib/debounce'
+import { isMacPlatform } from '@/lib/shortcuts'
 import { isFullScreenTerminal } from '@/lib/terminal-mouse'
+import { buildFontFamily, terminalSettingsStore } from '@/lib/terminal-settings'
+
+const SEARCH_OPTIONS: ISearchOptions = {
+  decorations: {
+    matchBackground: '#5c4a12',
+    matchOverviewRuler: '#d9a514',
+    activeMatchBackground: '#b45f06',
+    activeMatchColorOverviewRuler: '#ff9d3b',
+  },
+}
+
+export type TerminalSearchResults = { index: number; count: number }
 
 type UseTerminalOptions = {
   onInput: (data: string) => void
   onResize: (cols: number, rows: number) => void
   /** When false, skip fit/resize notifications (inactive workspace tab). */
   layoutActive?: boolean
+  /** Fare bir bağlantının üzerindeyken gösterilecek ipucu. */
+  linkHint: (url: string) => string
 }
 
 type UseTerminalResult = {
   containerRef: React.RefObject<HTMLDivElement | null>
   clear: () => void
-  write: (data: string) => void
+  /** `onDone`, veri işlendiğinde veya terminal kapandığında bir kez çağrılır. */
+  write: (data: string, onDone?: () => void) => void
   writeln: (message: string) => void
   focus: () => void
   refit: () => void
+  selectAll: () => void
+  search: (term: string, direction: 'next' | 'previous', incremental?: boolean) => void
+  clearSearch: () => void
+  searchResults: TerminalSearchResults
   copySelection: () => Promise<void>
   pasteFromClipboard: () => Promise<void>
   isFullScreen: () => boolean
@@ -30,7 +53,13 @@ export function useTerminal({
   onInput,
   onResize,
   layoutActive = true,
+  linkHint,
 }: UseTerminalOptions): UseTerminalResult {
+  const settings = useSyncExternalStore(terminalSettingsStore.subscribe, terminalSettingsStore.get)
+  const [searchResults, setSearchResults] = useState<TerminalSearchResults>({ index: -1, count: 0 })
+  const searchAddonRef = useRef<SearchAddon | null>(null)
+  const pendingWritesRef = useRef(new Set<() => void>())
+  const linkHintRef = useRef(linkHint)
   const { theme } = useAppearanceTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const terminalRef = useRef<Terminal | null>(null)
@@ -49,6 +78,10 @@ export function useTerminal({
   }, [theme])
 
   useEffect(() => {
+    linkHintRef.current = linkHint
+  }, [linkHint])
+
+  useEffect(() => {
     onInputRef.current = onInput
     onResizeRef.current = onResize
   }, [onInput, onResize])
@@ -61,12 +94,27 @@ export function useTerminal({
     }
 
     const palette = themeRef.current.colors
+    const initialSettings = terminalSettingsStore.get()
+    const pendingWrites = pendingWritesRef.current
+
+    const openLink = (event: MouseEvent, url: string) => {
+      if (event.button === 0 && (isMacPlatform() ? event.metaKey : event.ctrlKey)) {
+        void window.desktopApi.app.openExternal(url)
+      }
+    }
+    const showLinkHint = (_event: MouseEvent, url: string) => {
+      container.title = linkHintRef.current(url)
+    }
+    const hideLinkHint = () => {
+      container.removeAttribute('title')
+    }
 
     const terminal = new Terminal({
       cursorBlink: true,
-      fontFamily:
-        'ui-monospace, "Cascadia Mono", "Cascadia Code", SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-      fontSize: 13,
+      // Arama eşleşmelerini vurgulayan eklentinin kullandığı API için gerekli.
+      allowProposedApi: true,
+      fontFamily: buildFontFamily(initialSettings.fontFamily),
+      fontSize: initialSettings.fontSize,
       lineHeight: 1.2,
       letterSpacing: 0,
       theme: {
@@ -74,16 +122,27 @@ export function useTerminal({
         foreground: palette.terminalForeground,
         cursor: palette.terminalCursor,
       },
-      scrollback: 5000,
+      scrollback: initialSettings.scrollback,
       scrollSensitivity: 1,
       fastScrollSensitivity: 5,
       altClickMovesCursor: true,
       rightClickSelectsWord: false,
+      linkHandler: { activate: openLink, hover: showLinkHint, leave: hideLinkHint },
     })
 
     const fitAddon = new FitAddon()
+    const searchAddon = new SearchAddon()
     terminal.loadAddon(fitAddon)
+    terminal.loadAddon(searchAddon)
+    terminal.loadAddon(
+      new WebLinksAddon(openLink, { hover: showLinkHint, leave: hideLinkHint }),
+    )
     terminal.open(container)
+
+    const searchDisposable = searchAddon.onDidChangeResults(({ resultIndex, resultCount }) => {
+      setSearchResults({ index: resultIndex, count: resultCount })
+    })
+    searchAddonRef.current = searchAddon
 
     terminalRef.current = terminal
     fitAddonRef.current = fitAddon
@@ -134,11 +193,13 @@ export function useTerminal({
 
       const key = event.key.toLowerCase()
 
-      if (event.ctrlKey && key === 'c') {
+      if (event.ctrlKey && !event.shiftKey && key === 'c') {
         const selection = terminal.getSelection()
 
         if (selection) {
           void navigator.clipboard.writeText(selection)
+          // Seçim kalırsa sonraki Ctrl+C komutu durdurmak yerine yeniden kopyalar.
+          terminal.clearSelection()
           return false
         }
 
@@ -246,6 +307,7 @@ export function useTerminal({
     fitAndNotify()
 
     return () => {
+      searchDisposable.dispose()
       binaryDisposable.dispose()
       dataDisposable.dispose()
       container.removeEventListener('paste', onPaste, true)
@@ -253,6 +315,11 @@ export function useTerminal({
       container.removeEventListener('mouseup', onMouseUp)
       resizeObserver.disconnect()
       terminal.dispose()
+      // Kapanan terminal geri çağrı yapmaz; bekleyen onaylar SSH akışını kilitlemesin.
+      for (const complete of [...pendingWrites]) {
+        complete()
+      }
+      searchAddonRef.current = null
       terminalRef.current = null
       fitAddonRef.current = null
     }
@@ -276,8 +343,28 @@ export function useTerminal({
     terminalRef.current?.clear()
   }, [])
 
-  const write = useCallback((data: string) => {
-    terminalRef.current?.write(data)
+  const write = useCallback((data: string, onDone?: () => void) => {
+    const terminal = terminalRef.current
+
+    if (!onDone) {
+      terminal?.write(data)
+      return
+    }
+
+    if (!terminal) {
+      onDone()
+      return
+    }
+
+    const pendingWrites = pendingWritesRef.current
+    const complete = () => {
+      if (pendingWrites.delete(complete)) {
+        onDone()
+      }
+    }
+
+    pendingWrites.add(complete)
+    terminal.write(data, complete)
   }, [])
 
   const writeln = useCallback((message: string) => {
@@ -327,6 +414,73 @@ export function useTerminal({
     }
   }, [layoutActive, refit])
 
+  useEffect(() => {
+    const terminal = terminalRef.current
+
+    if (!terminal) {
+      return
+    }
+
+    terminal.options.fontFamily = buildFontFamily(settings.fontFamily)
+    terminal.options.fontSize = settings.fontSize
+    terminal.options.scrollback = settings.scrollback
+    refit()
+  }, [refit, settings.fontFamily, settings.fontSize, settings.scrollback])
+
+  // Tarayıcı aynı anda az sayıda WebGL bağlamına izin verir; yalnızca görünen sekme kullanır.
+  useEffect(() => {
+    const terminal = terminalRef.current
+
+    if (!terminal || !layoutActive || !settings.webgl) {
+      return
+    }
+
+    const addon = new WebglAddon()
+    let disposed = false
+    const dispose = () => {
+      if (!disposed) {
+        disposed = true
+        addon.dispose()
+      }
+    }
+
+    try {
+      addon.onContextLoss(dispose)
+      terminal.loadAddon(addon)
+    } catch {
+      // WebGL yoksa xterm varsayılan DOM çizimiyle devam eder.
+      dispose()
+      return
+    }
+
+    return () => {
+      // Terminal kapandıysa eklentiyi de kapatmıştır.
+      if (terminalRef.current === terminal) {
+        dispose()
+      }
+    }
+  }, [layoutActive, settings.webgl])
+
+  const selectAll = useCallback(() => {
+    terminalRef.current?.selectAll()
+  }, [])
+
+  const search = useCallback(
+    (term: string, direction: 'next' | 'previous', incremental = false) => {
+      if (direction === 'next') {
+        searchAddonRef.current?.findNext(term, { ...SEARCH_OPTIONS, incremental })
+      } else {
+        searchAddonRef.current?.findPrevious(term, SEARCH_OPTIONS)
+      }
+    },
+    [],
+  )
+
+  const clearSearch = useCallback(() => {
+    searchAddonRef.current?.clearDecorations()
+    setSearchResults({ index: -1, count: 0 })
+  }, [])
+
   const isFullScreen = useCallback(() => {
     const terminal = terminalRef.current
 
@@ -342,6 +496,7 @@ export function useTerminal({
 
     if (selection) {
       await navigator.clipboard.writeText(selection)
+      terminalRef.current?.clearSelection()
     }
   }, [])
 
@@ -368,6 +523,10 @@ export function useTerminal({
     writeln,
     focus,
     refit,
+    selectAll,
+    search,
+    clearSearch,
+    searchResults,
     copySelection,
     pasteFromClipboard,
     isFullScreen,

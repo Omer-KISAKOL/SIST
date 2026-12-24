@@ -27,6 +27,9 @@ export function buildServerKey(input: {
   return `host:${input.host}:${input.port}:${input.username}`
 }
 
+/** Yeni olaylar bellekte tutulur ve en geç bu sürede tek seferde diske yazılır. */
+export const TIMELINE_WRITE_DELAY_MS = 2_000
+
 function retentionCutoffIso(): string {
   return new Date(Date.now() - OPERATIONAL_TIMELINE_RETENTION_MS).toISOString()
 }
@@ -39,17 +42,26 @@ export class OperationalTimelineStore {
     },
   })
 
+  private cachedEvents: OperationalTimelineEvent[] | null = null
+  private writeTimer: ReturnType<typeof setTimeout> | null = null
+
   /** Süresi dolan kayıtları diskten kaldırır; kalan olay sayısını döner. */
   purgeExpired(): number {
-    const cutoff = retentionCutoffIso()
-    const events = this.store.get('events')
-    const kept = events.filter((event) => event.createdAt >= cutoff)
+    const events = this.events()
+    const kept = this.withoutExpired(events)
 
     if (kept.length !== events.length) {
-      this.store.set('events', kept)
+      this.write(kept)
     }
 
     return kept.length
+  }
+
+  /** Bekleyen olayları hemen diske yazar. */
+  flush(): void {
+    if (this.writeTimer) {
+      this.write(this.withoutExpired(this.events()))
+    }
   }
 
   /**
@@ -61,10 +73,7 @@ export class OperationalTimelineStore {
       return
     }
 
-    this.store.set(
-      'events',
-      this.store.get('events').filter((event) => event.type !== 'command'),
-    )
+    this.write(this.events().filter((event) => event.type !== 'command'))
     this.store.set('legacyCommandsPurged', true)
   }
 
@@ -89,22 +98,39 @@ export class OperationalTimelineStore {
       createdAt: new Date().toISOString(),
     }
 
-    const cutoff = retentionCutoffIso()
-    const next = [...this.store.get('events').filter((item) => item.createdAt >= cutoff), event]
-    this.store.set('events', next)
+    this.events().push(event)
+    this.writeTimer ??= setTimeout(() => this.flush(), TIMELINE_WRITE_DELAY_MS)
     return event
   }
 
   list(serverKey: string, limit = 80): OperationalTimelineEvent[] {
     this.purgeExpired()
 
-    const cutoff = retentionCutoffIso()
-    const events = this.store
-      .get('events')
-      .filter((event) => event.serverKey === serverKey && event.createdAt >= cutoff)
+    const events = this.events()
+      .filter((event) => event.serverKey === serverKey)
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
 
     return events.slice(0, limit)
+  }
+
+  private events(): OperationalTimelineEvent[] {
+    this.cachedEvents ??= [...this.store.get('events')]
+    return this.cachedEvents
+  }
+
+  private withoutExpired(events: OperationalTimelineEvent[]): OperationalTimelineEvent[] {
+    const cutoff = retentionCutoffIso()
+    return events.filter((event) => event.createdAt >= cutoff)
+  }
+
+  private write(events: OperationalTimelineEvent[]): void {
+    if (this.writeTimer) {
+      clearTimeout(this.writeTimer)
+      this.writeTimer = null
+    }
+
+    this.cachedEvents = events
+    this.store.set('events', events)
   }
 }
 

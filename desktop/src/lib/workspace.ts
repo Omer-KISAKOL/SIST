@@ -69,6 +69,10 @@ export function createSftpTab(label = 'SFTP'): SftpWorkspaceTab {
   }
 }
 
+export function getTabTitle(tab: Pick<WorkspaceTab, 'label' | 'customLabel'>): string {
+  return tab.customLabel ?? tab.label
+}
+
 export function getTabLabel(values: ConnectionFormValues, type: WorkspaceTab['type']): string {
   const base = getConnectionLabel(values)
   return type === 'sftp' ? `SFTP · ${base}` : base

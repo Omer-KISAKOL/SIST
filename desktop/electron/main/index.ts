@@ -16,7 +16,7 @@ import { registerServerOpsHandlers } from './ipc/server-ops.handlers'
 import { registerSshHandlers } from './ipc/ssh.handlers'
 import { removeLegacyTemporaryKeys } from './services/legacy-key-cleanup'
 import { operationalTimelineStore } from './services/operational-timeline-store'
-import { clearApplicationMenu } from './application-menu'
+import { installApplicationMenu } from './application-menu'
 import {
   bindDesktopAutoUpdaterWindow,
   startDesktopAutoUpdater,
@@ -64,6 +64,8 @@ function createMainWindow(): BrowserWindow {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      // Küçültülmüş pencerede yavaşlayan zamanlayıcılar SSH akışını da yavaşlatır.
+      backgroundThrottling: false,
     },
   })
 
@@ -113,7 +115,7 @@ app.whenReady().then(() => {
   operationalTimelineStore.purgeLegacyCommands()
   operationalTimelineStore.purgeExpired()
   void removeLegacyTemporaryKeys()
-  clearApplicationMenu()
+  installApplicationMenu()
   const mainWindow = createMainWindow()
   bindDesktopAutoUpdaterWindow(mainWindow)
   startDesktopAutoUpdater()
@@ -129,6 +131,11 @@ app.whenReady().then(() => {
 app.on('before-quit', () => {
   sshSessionManager.disconnectAll()
   sftpSessionManager.disconnectAll()
+})
+
+// Pencereler kapanırken yazılan son olaylar da diske insin.
+app.on('will-quit', () => {
+  operationalTimelineStore.flush()
 })
 
 app.on('window-all-closed', () => {

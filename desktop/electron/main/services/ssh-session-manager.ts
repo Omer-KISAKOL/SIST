@@ -20,6 +20,7 @@ import { profileManager } from './profile-manager'
 import { clearCachedIntelligence } from './server-intelligence-cache'
 import { mapSshError } from './ssh-errors'
 import { buildSshConnectConfig, CONNECTION_TIMEOUT_MS } from './ssh-connection-builder'
+import { SshOutputFlow } from './ssh-output-flow'
 
 export interface SshSessionMeta {
   sessionId: string
@@ -42,6 +43,7 @@ interface Session {
   serverKey: string
   profileName: string | null
   commandTracker: CommandLineTracker
+  output: SshOutputFlow
   closeLogged: boolean
 }
 
@@ -75,6 +77,11 @@ export class SshSessionManager {
         () => session.connectRequest.cols,
         (command) => this.recordCommand(session, command),
       ),
+      output: new SshOutputFlow({
+        send: (data) => this.emitData(session, data),
+        pause: () => session.stream?.pause(),
+        resume: () => session.stream?.resume(),
+      }),
       closeLogged: false,
     }
 
@@ -217,6 +224,15 @@ export class SshSessionManager {
     session.stream.write(data)
   }
 
+  /** Arayüz veriyi ekrana yazdı; oturum bu arada kapanmış olabilir. */
+  acknowledgeData(webContentsId: number, sessionId: string, length: number): void {
+    const session = this.sessions.get(sessionId)
+
+    if (session?.webContentsId === webContentsId) {
+      session.output.acknowledge(length)
+    }
+  }
+
   getSessionMeta(webContentsId: number, sessionId: string): SshSessionMeta | null {
     const session = this.sessions.get(sessionId)
 
@@ -270,15 +286,15 @@ export class SshSessionManager {
           return
         }
 
-        let stdout = ''
-        let stderr = ''
+        const stdout: Buffer[] = []
+        const stderr: Buffer[] = []
 
         stream.on('data', (chunk: Buffer) => {
-          stdout += chunk.toString('utf8')
+          stdout.push(chunk)
         })
 
         stream.stderr.on('data', (chunk: Buffer) => {
-          stderr += chunk.toString('utf8')
+          stderr.push(chunk)
         })
 
         stream.on('close', (code: number | null) => {
@@ -289,7 +305,11 @@ export class SshSessionManager {
           }
 
           settled = true
-          resolve({ stdout, stderr, code })
+          resolve({
+            stdout: Buffer.concat(stdout).toString('utf8'),
+            stderr: Buffer.concat(stderr).toString('utf8'),
+            code,
+          })
         })
       })
     })
@@ -357,9 +377,7 @@ export class SshSessionManager {
 
   private attachStreamHandlers(session: Session, stream: ClientChannel): void {
     stream.on('data', (chunk: Buffer) => {
-      const data = chunk.toString('utf8')
-      session.commandTracker.observeOutput(data)
-      this.emitData(session, data)
+      session.commandTracker.observeOutput(session.output.push(chunk))
     })
 
     stream.on('close', () => {
@@ -417,9 +435,19 @@ export class SshSessionManager {
       this.recordSessionClosed(session)
     }
 
+    this.drainOutput(session)
     session.status = status
     this.emitStatus(session, status, message)
     this.sessions.delete(session.sessionId)
+  }
+
+  /** Duraklatılmış akışta kalan son çıktıyı da arayüze iletir. */
+  private drainOutput(session: Session): void {
+    while (session.stream && session.stream.read() !== null) {
+      // read() veriyi 'data' dinleyicisine de iletir.
+    }
+
+    session.output.end()
   }
 
   private clearTimeout(session: Session): void {
