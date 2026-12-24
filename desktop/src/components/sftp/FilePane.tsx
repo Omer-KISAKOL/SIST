@@ -1,15 +1,22 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 
 import type { FileEntry } from '@shared/contracts/sftp'
 
+import { Button } from '@/components/ui/Button'
+import type { FilePaneState } from '@/hooks/useFilePane'
+import { useLocale } from '@/hooks/useLocale'
+import { usePathNavigationHistory } from '@/hooks/usePathNavigationHistory'
+import { useVirtualRows } from '@/hooks/useVirtualRows'
 import {
+  NO_MODIFIERS,
   TRANSFER_DRAG_MIME,
   decodeTransferDragPayload,
+  encodeTransferDragPayload,
+  isNavigableEntry,
   isTransferableEntry,
   type FilePaneSide,
   type TransferDragPayload,
 } from '@/lib/file-selection'
-
 import {
   DEFAULT_FILE_SORT,
   filterAndSortEntries,
@@ -17,153 +24,268 @@ import {
   type FileSortKey,
   type FileSortState,
 } from '@/lib/file-sort'
-
-import { Button } from '@/components/ui/Button'
-import { useLocale } from '@/hooks/useLocale'
-import { usePathNavigationHistory } from '@/hooks/usePathNavigationHistory'
 import { getParentPath } from '@/lib/paths'
 
+import { FILE_ROW_HEIGHT, FileRow } from './FileRow'
 import { PathBreadcrumbs } from './PathBreadcrumbs'
+
+const HEADER_HEIGHT = 32
 
 type FilePaneProps = {
   side: FilePaneSide
   title: string
   path: string
-  entries: FileEntry[]
-  selectedPaths: ReadonlySet<string>
-  loading: boolean
-  error: string | null
-  dropActive?: boolean
+  pane: FilePaneState
+  /** Listeleme dışındaki, bağlantıya ait hata. */
+  connectionError?: string | null
+  actionLabel: string
+  actionDisabled: boolean
+  onAction: () => void
   onNavigate: (path: string) => void
-  onSelect: (
-    entry: FileEntry,
-    modifiers: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean },
-    visibleEntries: FileEntry[],
-  ) => void
-  onContextMenu: (event: React.MouseEvent, entry: FileEntry | null) => void
-  onDragStartTransfer: (entry: FileEntry, event: React.DragEvent) => void
+  onContextMenu: (position: { x: number; y: number }, entries: FileEntry[]) => void
+  onRename: (entry: FileEntry) => void
+  onDelete: (entries: FileEntry[]) => void
+  onNewFolder: () => void
   onDropTransfer: (payload: TransferDragPayload) => void
-  onDragEnterPane?: () => void
-  onDragLeavePane?: () => void
-  onGoUp: () => void
-  actionLabel?: string
-  onAction?: () => void
-  actionDisabled?: boolean
-  listDirectoryEntries?: (directoryPath: string) => Promise<FileEntry[]>
+  /** Verilirse masaüstünden dosya bırakılabilir. */
+  onDropFiles?: (files: File[]) => void
+  listDirectoryEntries: (directoryPath: string) => Promise<FileEntry[]>
 }
 
-function FolderIcon() {
+function HeaderIconButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  children: ReactNode
+}) {
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-accent" fill="currentColor" aria-hidden="true">
-      <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.8c.6 0 1.2.3 1.6.8L12 6h6.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11Z" />
-    </svg>
+    <Button variant="ghost" className="px-1.5 py-1" aria-label={label} title={label} onClick={onClick}>
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </Button>
   )
-}
-
-function FileIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0 text-text-muted"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-      <path d="M14 3v5h5" />
-    </svg>
-  )
-}
-
-function LinkIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0 text-text-muted"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" />
-    </svg>
-  )
-}
-
-function EntryIcon({ kind }: { kind: FileEntry['kind'] }) {
-  return kind === 'directory' ? <FolderIcon /> : kind === 'symlink' ? <LinkIcon /> : <FileIcon />
-}
-
-function formatDate(value: string | null, locale: 'tr' | 'en'): string {
-  if (!value) {
-    return '—'
-  }
-
-  return new Date(value).toLocaleString(locale === 'tr' ? 'tr-TR' : 'en-US', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-}
-
-function formatSize(value: number | null): string {
-  if (value === null) {
-    return '—'
-  }
-
-  if (value < 1024) {
-    return `${value} B`
-  }
-
-  if (value < 1024 * 1024) {
-    return `${(value / 1024).toFixed(1)} KB`
-  }
-
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export function FilePane({
   side,
   title,
   path,
-  entries,
-  selectedPaths,
-  loading,
-  error,
-  dropActive = false,
-  onNavigate,
-  onSelect,
-  onContextMenu,
-  onDragStartTransfer,
-  onDropTransfer,
-  onDragEnterPane,
-  onDragLeavePane,
-  onGoUp,
+  pane,
+  connectionError,
   actionLabel,
+  actionDisabled,
   onAction,
-  actionDisabled = false,
+  onNavigate,
+  onContextMenu,
+  onRename,
+  onDelete,
+  onNewFolder,
+  onDropTransfer,
+  onDropFiles,
   listDirectoryEntries,
 }: FilePaneProps) {
   const { locale, t } = useLocale()
+  const listId = useId()
   const pathHistory = usePathNavigationHistory(path)
   const [dragDepth, setDragDepth] = useState(0)
-  const isDropTarget = dropActive || dragDepth > 0
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<FileSortState>(DEFAULT_FILE_SORT)
+  const { entries, loading, selection, select, selectAll, clearSelection } = pane
+  const error = pane.error ?? connectionError
+  const isDropTarget = dragDepth > 0
+
   const visibleEntries = useMemo(
     () => filterAndSortEntries(entries, query, sort),
     [entries, query, sort],
   )
+  const rowCount = loading ? 0 : visibleEntries.length
+  const { containerRef, start, end, scrollToRow } = useVirtualRows({
+    count: rowCount,
+    rowHeight: FILE_ROW_HEIGHT,
+    headerHeight: HEADER_HEIGHT,
+  })
+  const cursorIndex = useMemo(
+    () => visibleEntries.findIndex((entry) => entry.path === selection.cursorPath),
+    [selection.cursorPath, visibleEntries],
+  )
+  const selectedEntries = useMemo(
+    () => visibleEntries.filter((entry) => selection.paths.has(entry.path)),
+    [selection.paths, visibleEntries],
+  )
+
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0
+    }
+  }, [containerRef, path])
+
+  useEffect(() => {
+    if (cursorIndex >= 0) {
+      scrollToRow(cursorIndex)
+    }
+  }, [cursorIndex, scrollToRow])
+
+  const openEntry = (entry: FileEntry | undefined) => {
+    if (entry && isNavigableEntry(entry)) {
+      onNavigate(entry.path)
+    }
+  }
+
+  const goUp = () => {
+    const parent = getParentPath(path)
+
+    if (parent !== path) {
+      onNavigate(parent)
+    }
+  }
+
+  const changeQuery = (nextQuery: string) => {
+    setQuery(nextQuery)
+    // Filtreyle gizlenen seçili dosyalar fark edilmeden silinmesin ya da aktarılmasın.
+    clearSelection()
+  }
+
+  const getEventEntry = (event: React.SyntheticEvent): FileEntry | undefined => {
+    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-row-index]')
+
+    return row ? visibleEntries[Number(row.dataset.rowIndex)] : undefined
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    const hasCommand = event.ctrlKey || event.metaKey
+
+    if (hasCommand && event.key.toLowerCase() === 'a') {
+      event.preventDefault()
+      selectAll(visibleEntries)
+      return
+    }
+
+    if (hasCommand || event.altKey) {
+      return
+    }
+
+    const pageSize = Math.max(
+      1,
+      Math.floor(((containerRef.current?.clientHeight ?? 0) - HEADER_HEIGHT) / FILE_ROW_HEIGHT),
+    )
+    const lastIndex = visibleEntries.length - 1
+    const moves: Record<string, number> = {
+      ArrowDown: cursorIndex + 1,
+      ArrowUp: cursorIndex < 0 ? lastIndex : cursorIndex - 1,
+      PageDown: cursorIndex + pageSize,
+      PageUp: cursorIndex - pageSize,
+      Home: 0,
+      End: lastIndex,
+    }
+    const move = moves[event.key]
+
+    if (move !== undefined) {
+      event.preventDefault()
+      const entry = visibleEntries[Math.max(0, Math.min(lastIndex, move))]
+
+      if (entry && !loading) {
+        select(entry, { ...NO_MODIFIERS, shiftKey: event.shiftKey }, visibleEntries)
+      }
+
+      return
+    }
+
+    const actions: Record<string, () => void> = {
+      Enter: () => openEntry(visibleEntries[cursorIndex]),
+      Backspace: goUp,
+      Escape: clearSelection,
+      F5: () => void pane.reload(),
+      F2: () => {
+        if (selectedEntries.length === 1 && selectedEntries[0]) {
+          onRename(selectedEntries[0])
+        }
+      },
+      Delete: () => {
+        if (selectedEntries.length > 0) {
+          onDelete(selectedEntries)
+        }
+      },
+    }
+    const action = actions[event.key]
+
+    if (action) {
+      event.preventDefault()
+      action()
+    }
+  }
+
+  const handleContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault()
+    const entry = getEventEntry(event)
+
+    if (entry && !selection.paths.has(entry.path)) {
+      select(entry, NO_MODIFIERS, visibleEntries)
+      onContextMenu({ x: event.clientX, y: event.clientY }, [entry])
+      return
+    }
+
+    // Klavyenin menü tuşu satırı değil listeyi hedefler; bu durumda seçim kullanılır.
+    const isKeyboardEvent = event.button !== 2 && !event.ctrlKey
+    onContextMenu(
+      { x: event.clientX, y: event.clientY },
+      entry || isKeyboardEvent ? selectedEntries : [],
+    )
+  }
+
+  const handleDragStart = (event: React.DragEvent) => {
+    const entry = getEventEntry(event)
+
+    if (!entry) {
+      return
+    }
+
+    const dragged = selection.paths.has(entry.path) ? selectedEntries : [entry]
+    const payload: TransferDragPayload = {
+      sourcePane: side,
+      paths: dragged.filter(isTransferableEntry).map((item) => item.path),
+    }
+
+    event.dataTransfer.effectAllowed = 'copy'
+    event.dataTransfer.setData(TRANSFER_DRAG_MIME, encodeTransferDragPayload(payload))
+  }
+
+  const acceptsDrag = (event: React.DragEvent) =>
+    event.dataTransfer.types.includes(TRANSFER_DRAG_MIME) ||
+    (onDropFiles !== undefined && event.dataTransfer.types.includes('Files'))
+
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault()
+    setDragDepth(0)
+
+    const raw = event.dataTransfer.getData(TRANSFER_DRAG_MIME)
+    const payload = raw ? decodeTransferDragPayload(raw) : null
+
+    if (payload) {
+      onDropTransfer(payload)
+    } else if (event.dataTransfer.files.length > 0) {
+      onDropFiles?.([...event.dataTransfer.files])
+    }
+  }
 
   const renderSortHeader = (key: FileSortKey, label: string) => {
     const active = sort.key === key
 
     return (
       <th
-        className="truncate px-3 py-2 font-medium"
+        className="truncate px-3 py-0 font-medium"
         aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
       >
         <button
@@ -181,87 +303,51 @@ export function FilePane({
     )
   }
 
-  const handleDragEnter = (event: React.DragEvent) => {
-    if (!event.dataTransfer.types.includes(TRANSFER_DRAG_MIME)) {
-      return
-    }
-
-    event.preventDefault()
-    setDragDepth((current) => current + 1)
-    onDragEnterPane?.()
-  }
-
-  const handleDragLeave = (event: React.DragEvent) => {
-    if (!event.dataTransfer.types.includes(TRANSFER_DRAG_MIME)) {
-      return
-    }
-
-    setDragDepth((current) => Math.max(0, current - 1))
-    onDragLeavePane?.()
-  }
-
-  const handleDragOver = (event: React.DragEvent) => {
-    if (!event.dataTransfer.types.includes(TRANSFER_DRAG_MIME)) {
-      return
-    }
-
-    event.preventDefault()
-    event.dataTransfer.dropEffect = 'copy'
-  }
-
-  const handleDrop = (event: React.DragEvent) => {
-    event.preventDefault()
-    setDragDepth(0)
-    onDragLeavePane?.()
-
-    const raw = event.dataTransfer.getData(TRANSFER_DRAG_MIME)
-    const payload = raw ? decodeTransferDragPayload(raw) : null
-
-    if (!payload) {
-      return
-    }
-
-    onDropTransfer(payload)
-  }
+  const placeholder = loading
+    ? t('common.loading')
+    : entries.length === 0
+      ? t('filePane.emptyDir')
+      : t('filePane.noResults')
 
   return (
     <section
       className={`flex min-h-0 min-w-0 flex-1 flex-col border bg-surface-muted transition ${
         isDropTarget ? 'border-accent ring-2 ring-accent/40' : 'border-border'
       }`}
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-      onContextMenu={(event) => {
-        if ((event.target as HTMLElement).closest('[data-file-row]')) {
-          return
+      onDragEnter={(event) => {
+        if (acceptsDrag(event)) {
+          event.preventDefault()
+          setDragDepth((current) => current + 1)
         }
-
-        event.preventDefault()
-        onContextMenu(event, null)
       }}
+      onDragLeave={(event) => {
+        if (acceptsDrag(event)) {
+          setDragDepth((current) => Math.max(0, current - 1))
+        }
+      }}
+      onDragOver={(event) => {
+        if (acceptsDrag(event)) {
+          event.preventDefault()
+          event.dataTransfer.dropEffect = 'copy'
+        }
+      }}
+      onDrop={handleDrop}
     >
       <header className="flex flex-col gap-2 border-b border-border px-3 py-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="shrink-0 text-sm font-medium text-text">{title}</h3>
           <div className="flex shrink-0 items-center gap-2">
-            <Button
-              variant="ghost"
-              className="px-2 py-1 text-xs"
-              onClick={() => {
-                const parent = getParentPath(path)
-
-                if (parent !== path) {
-                  onNavigate(parent)
-                } else {
-                  onGoUp()
-                }
-              }}
-            >
+            <HeaderIconButton label={t('sftp.refresh')} onClick={() => void pane.reload()}>
+              <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+              <path d="M20 5v6h-6" />
+            </HeaderIconButton>
+            <HeaderIconButton label={t('sftp.newFolder')} onClick={onNewFolder}>
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+              <path d="M12 10.5v5M9.5 13h5" />
+            </HeaderIconButton>
+            <Button variant="ghost" className="px-2 py-1 text-xs" onClick={goUp}>
               {t('filePane.parentDir')}
             </Button>
-          {actionLabel && onAction ? (
             <Button
               variant="primary"
               className="px-2 py-1 text-xs"
@@ -270,7 +356,6 @@ export function FilePane({
             >
               {actionLabel}
             </Button>
-          ) : null}
           </div>
         </div>
         <PathBreadcrumbs
@@ -313,15 +398,28 @@ export function FilePane({
         <input
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => changeQuery(event.target.value)}
           placeholder={t('filePane.searchPlaceholder')}
           aria-label={t('filePane.searchPlaceholder')}
           className="w-full rounded-md border border-border bg-surface px-2 py-1 text-sm text-text placeholder:text-text-muted focus:border-accent focus:outline-none"
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-        <table className="w-full table-fixed text-left text-sm">
+      <div
+        ref={containerRef}
+        tabIndex={0}
+        role="grid"
+        aria-label={title}
+        aria-multiselectable="true"
+        aria-rowcount={rowCount + 1}
+        aria-activedescendant={
+          cursorIndex >= start && cursorIndex < end ? `${listId}-${cursorIndex}` : undefined
+        }
+        className="group/list min-h-0 flex-1 overflow-x-hidden overflow-y-auto focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/50 focus-visible:ring-inset"
+        onKeyDown={handleKeyDown}
+        onContextMenu={handleContextMenu}
+      >
+        <table role="presentation" className="w-full table-fixed text-left text-sm">
           <colgroup>
             <col className="w-[42%]" />
             <col className="w-[24%]" />
@@ -329,89 +427,47 @@ export function FilePane({
             <col className="w-[20%]" />
           </colgroup>
           <thead className="sticky top-0 z-1 bg-surface-raised text-xs text-text-muted">
-            <tr>
+            <tr className="h-8">
               {renderSortHeader('name', t('filePane.name'))}
               {renderSortHeader('modified', t('filePane.modified'))}
               {renderSortHeader('size', t('filePane.size'))}
               {renderSortHeader('type', t('filePane.type'))}
             </tr>
           </thead>
-          <tbody>
-            {loading ? (
+          <tbody
+            onClick={(event) => {
+              const entry = getEventEntry(event)
+
+              if (entry) {
+                containerRef.current?.focus({ preventScroll: true })
+                select(entry, event, visibleEntries)
+              }
+            }}
+            onDoubleClick={(event) => openEntry(getEventEntry(event))}
+            onDragStart={handleDragStart}
+          >
+            {rowCount === 0 ? (
               <tr>
                 <td colSpan={4} className="px-3 py-8 text-center text-text-muted">
-                  {t('common.loading')}
-                </td>
-              </tr>
-            ) : visibleEntries.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="px-3 py-8 text-center text-text-muted">
-                  {entries.length === 0 ? t('filePane.emptyDir') : t('filePane.noResults')}
+                  {placeholder}
                 </td>
               </tr>
             ) : (
-              visibleEntries.map((entry) => {
-                const isSelected = selectedPaths.has(entry.path)
-                const draggable = isTransferableEntry(entry)
-
-                return (
-                  <tr
+              <>
+                <tr aria-hidden="true" style={{ height: start * FILE_ROW_HEIGHT }} />
+                {visibleEntries.slice(start, end).map((entry, offset) => (
+                  <FileRow
                     key={entry.path}
-                    data-file-row
-                    draggable={draggable}
-                    className={`cursor-pointer border-t border-border/60 transition hover:bg-surface ${
-                      isSelected ? 'bg-accent/10' : ''
-                    } ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
-                    onClick={(event) =>
-                      onSelect(entry, {
-                        ctrlKey: event.ctrlKey,
-                        metaKey: event.metaKey,
-                        shiftKey: event.shiftKey,
-                      }, visibleEntries)
-                    }
-                    onDoubleClick={() => {
-                      if (entry.kind === 'directory') {
-                        onNavigate(entry.path)
-                      }
-                    }}
-                    onContextMenu={(event) => {
-                      event.preventDefault()
-                      onContextMenu(event, entry)
-                    }}
-                    onDragStart={(event) => {
-                      if (!draggable) {
-                        event.preventDefault()
-                        return
-                      }
-
-                      onDragStartTransfer(entry, event)
-                    }}
-                  >
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <EntryIcon kind={entry.kind} />
-                        <div className="min-w-0">
-                          <div className="truncate font-medium text-text">{entry.name}</div>
-                          {entry.permissions ? (
-                            <div className="font-mono text-[11px] text-text-muted">{entry.permissions}</div>
-                          ) : null}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="truncate px-3 py-2 text-text-muted">
-                      {formatDate(entry.modifiedAt, locale)}
-                    </td>
-                    <td className="truncate px-3 py-2 text-text-muted">{formatSize(entry.size)}</td>
-                    <td className="truncate px-3 py-2 text-text-muted">
-                      {entry.kind === 'directory'
-                        ? t('filePane.kindFolder')
-                        : entry.kind === 'symlink'
-                          ? t('filePane.kindSymlink')
-                          : t('filePane.kindFile')}
-                    </td>
-                  </tr>
-                )
-              })
+                    id={`${listId}-${start + offset}`}
+                    entry={entry}
+                    index={start + offset}
+                    selected={selection.paths.has(entry.path)}
+                    focused={start + offset === cursorIndex}
+                    locale={locale}
+                  />
+                ))}
+                <tr aria-hidden="true" style={{ height: (rowCount - end) * FILE_ROW_HEIGHT }} />
+              </>
             )}
           </tbody>
         </table>

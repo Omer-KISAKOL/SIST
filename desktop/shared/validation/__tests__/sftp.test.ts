@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { assertSftpConnectRequest } from '../sftp'
+import { assertRenameRequest, assertSftpConnectRequest, assertSftpRemoveRequest } from '../sftp'
 import { IpcValidationError } from '../ssh'
 
 describe('assertSftpConnectRequest', () => {
@@ -14,5 +14,19 @@ describe('assertSftpConnectRequest', () => {
     expect(() => assertSftpConnectRequest({ ...base, authType: 'privateKey' })).toThrow(
       IpcValidationError,
     )
+  })
+})
+
+describe('dosya işlemi istekleri', () => {
+  const remove = { operationId: 'op', sessionId: 's' }
+
+  it('yollardaki boşlukları korur', () => {
+    expect(assertSftpRemoveRequest({ ...remove, paths: ['/tmp/ad '] }).paths).toEqual(['/tmp/ad '])
+  })
+
+  it('boş listeyi ve yol içeren adları reddeder', () => {
+    expect(() => assertSftpRemoveRequest({ ...remove, paths: [] })).toThrow(IpcValidationError)
+    expect(() => assertRenameRequest({ path: '/tmp/a', name: '../b' })).toThrow(IpcValidationError)
+    expect(() => assertRenameRequest({ path: '/tmp/a', name: '..' })).toThrow(IpcValidationError)
   })
 })

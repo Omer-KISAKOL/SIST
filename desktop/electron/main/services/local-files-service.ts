@@ -1,8 +1,15 @@
 import { homedir } from 'node:os'
 import path from 'node:path'
-import { readdir, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 
-import type { FileEntry, FileEntryKind } from '@shared/contracts/sftp'
+import { shell } from 'electron'
+
+import type { FileEntry } from '@shared/contracts/sftp'
+
+import { renameEntry } from './file-operations'
+import { listEntries } from './file-system-adapter'
+import { localFileSystem } from './local-file-system'
+import { FileOperationError, toFileOperationError } from './sftp-errors'
 
 function resolveSafePath(inputPath: string): string {
   const resolved = path.resolve(inputPath)
@@ -14,26 +21,26 @@ function resolveSafePath(inputPath: string): string {
   return resolved
 }
 
-function formatPermissions(mode: number): string {
-  const types = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx']
-  const owner = types[(mode >> 6) & 7] ?? '---'
-  const group = types[(mode >> 3) & 7] ?? '---'
-  const other = types[mode & 7] ?? '---'
-  const prefix = (mode & 0o40000) !== 0 ? 'd' : (mode & 0o120000) !== 0 ? 'l' : '-'
+/** Büyük/küçük harf duyarsız disklerde `a` → `A` adlandırması aynı dosyayı gösterir. */
+async function isSameFile(left: string, right: string): Promise<boolean> {
+  const [leftStats, rightStats] = await Promise.all([
+    stat(left, { bigint: true }),
+    stat(right, { bigint: true }),
+  ])
 
-  return `${prefix}${owner}${group}${other}`
+  return (
+    left.toLowerCase() === right.toLowerCase() &&
+    leftStats.ino === rightStats.ino &&
+    leftStats.dev === rightStats.dev
+  )
 }
 
-function toKind(mode: number): FileEntryKind {
-  if ((mode & 0o40000) !== 0) {
-    return 'directory'
+async function withFileErrors<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    throw toFileOperationError(error)
   }
-
-  if ((mode & 0o120000) !== 0) {
-    return 'symlink'
-  }
-
-  return 'file'
 }
 
 export class LocalFilesService {
@@ -41,40 +48,35 @@ export class LocalFilesService {
     return homedir()
   }
 
-  async listDirectory(inputPath: string): Promise<FileEntry[]> {
-    const directoryPath = resolveSafePath(inputPath)
-    const entries = await readdir(directoryPath, { withFileTypes: true })
-    const results: FileEntry[] = []
+  listDirectory(inputPath: string): Promise<FileEntry[]> {
+    return withFileErrors(() => listEntries(localFileSystem, resolveSafePath(inputPath)))
+  }
 
-    for (const entry of entries) {
-      const entryPath = path.join(directoryPath, entry.name)
-
-      try {
-        const stats = await stat(entryPath)
-        results.push({
-          name: entry.name,
-          path: entryPath,
-          kind: toKind(stats.mode),
-          size: stats.isFile() ? stats.size : null,
-          modifiedAt: stats.mtime.toISOString(),
-          permissions: formatPermissions(stats.mode & 0o777),
-        })
-      } catch {
-        continue
-      }
-    }
-
-    return results.sort((left, right) => {
-      if (left.kind === 'directory' && right.kind !== 'directory') {
-        return -1
-      }
-
-      if (left.kind !== 'directory' && right.kind === 'directory') {
-        return 1
-      }
-
-      return left.name.localeCompare(right.name, 'tr')
+  createDirectory(parent: string, name: string): Promise<void> {
+    return withFileErrors(async () => {
+      const directory = path.join(resolveSafePath(parent), localFileSystem.toSafeName(name))
+      await localFileSystem.makeDirectory(directory, null)
     })
+  }
+
+  rename(inputPath: string, name: string): Promise<void> {
+    return withFileErrors(async () => {
+      const from = resolveSafePath(inputPath)
+      const to = path.join(path.dirname(from), localFileSystem.toSafeName(name))
+      await renameEntry(localFileSystem, from, to, () => isSameFile(from, to))
+    })
+  }
+
+  changeMode(inputPath: string, mode: number): Promise<void> {
+    return withFileErrors(() => localFileSystem.changeMode(resolveSafePath(inputPath), mode))
+  }
+
+  async trash(inputPath: string): Promise<void> {
+    try {
+      await shell.trashItem(resolveSafePath(inputPath))
+    } catch {
+      throw new FileOperationError('trashFailed')
+    }
   }
 }
 

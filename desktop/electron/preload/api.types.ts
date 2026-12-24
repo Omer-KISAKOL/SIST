@@ -18,9 +18,14 @@ import type {
 import type { ProfileSnippet, SaveSnippetRequest } from '@shared/contracts/snippet'
 import type {
   FileEntry,
+  OperationProgressEvent,
+  RemoveResult,
   SftpConnectRequest,
   SftpConnectResponse,
+  SftpRemoveRequest,
   SftpStatusEvent,
+  SftpTransferRequest,
+  SftpTransferResult,
 } from '@shared/contracts/sftp'
 import type { ReleaseCheckResponse } from '@shared/contracts/release'
 import type {
@@ -68,8 +73,13 @@ export interface DesktopApi {
   sftp: {
     connect(input: SftpConnectRequest): Promise<SftpConnectResponse>
     listDir(sessionId: string, path: string): Promise<FileEntry[]>
-    upload(sessionId: string, localPath: string, remotePath: string): Promise<void>
-    download(sessionId: string, remotePath: string, localPath: string): Promise<void>
+    createDirectory(sessionId: string, parent: string, name: string): Promise<void>
+    rename(sessionId: string, path: string, name: string): Promise<void>
+    changeMode(sessionId: string, path: string, mode: number): Promise<void>
+    remove(request: SftpRemoveRequest): Promise<RemoveResult>
+    transfer(request: SftpTransferRequest): Promise<SftpTransferResult>
+    cancelOperation(operationId: string): Promise<void>
+    onOperationProgress(callback: (event: OperationProgressEvent) => void): () => void
     disconnect(sessionId: string): Promise<void>
     onStatus(callback: (event: SftpStatusEvent) => void): () => void
   }
@@ -104,6 +114,12 @@ export interface DesktopApi {
     selectPrivateKey(): Promise<string | null>
     getHomeDir(): Promise<string>
     listLocalDir(path: string): Promise<FileEntry[]>
+    createLocalDirectory(parent: string, name: string): Promise<void>
+    renameLocal(path: string, name: string): Promise<void>
+    changeLocalMode(path: string, mode: number): Promise<void>
+    trashLocal(path: string): Promise<void>
+    /** Masaüstünden bırakılan dosyanın yolunu verir; diskte karşılığı yoksa boş döner. */
+    getPathForFile(file: File): string
   }
   serverOps: {
     getContext(sessionId: string): Promise<ServerOpsContextResponse>
