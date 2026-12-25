@@ -10,6 +10,10 @@ import { logger } from './logger'
 import { createPasswordlessAuthHandler } from './ssh-passwordless-auth'
 
 export const CONNECTION_TIMEOUT_MS = 15_000
+/** Boşta kalan oturumu NAT ve güvenlik duvarı zaman aşımlarına karşı açık tutar. */
+export const KEEPALIVE_INTERVAL_MS = 30_000
+/** Bu kadar yanıtsız yoklamadan sonra bağlantı kopmuş sayılır. */
+export const KEEPALIVE_MAX_MISSED = 3
 
 export async function buildSshConnectConfig(
   request: ResolvedConnectRequest,
@@ -21,6 +25,8 @@ export async function buildSshConnectConfig(
     port: request.port,
     username: request.username,
     readyTimeout: CONNECTION_TIMEOUT_MS,
+    keepaliveInterval: KEEPALIVE_INTERVAL_MS,
+    keepaliveCountMax: KEEPALIVE_MAX_MISSED,
     hostVerifier: (hostKey: Buffer, verify: (approved: boolean) => void) => {
       void verifyHostKey(hostKey, request, sessionId, webContentsId, verify)
     },

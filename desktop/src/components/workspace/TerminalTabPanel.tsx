@@ -11,6 +11,7 @@ import { TerminalCompanionPanel } from '@/components/workspace/TerminalCompanion
 import { TerminalStateOverlay } from '@/components/terminal/TerminalStateOverlay'
 import { TerminalToolbar } from '@/components/terminal/TerminalToolbar'
 import { TerminalView, type TerminalApi } from '@/components/terminal/TerminalView'
+import { getTabTitle } from '@/lib/workspace'
 
 type TerminalTabPanelProps = {
   tab: TerminalWorkspaceTab
@@ -201,7 +202,7 @@ export function TerminalTabPanel({
     <div className={terminalPanelClass} aria-hidden={!isActive}>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <TerminalToolbar
-          serverLabel={tab.label}
+          serverLabel={getTabTitle(tab)}
           status={tab.status}
           isBusy={isBusy}
           onReconnect={() => onReconnect(tab.id)}

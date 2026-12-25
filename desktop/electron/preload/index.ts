@@ -76,6 +76,7 @@ const desktopApi: DesktopApi = {
   app: {
     getVersion: () => ipcRenderer.invoke(IPC_CHANNELS.app.getVersion),
     checkForUpdate: () => ipcRenderer.invoke(IPC_CHANNELS.app.checkForUpdate),
+    openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.app.openExternal, url),
     openUpdateDownload: (downloadUrl) =>
       ipcRenderer.invoke(IPC_CHANNELS.app.openUpdateDownload, downloadUrl),
     quitAndInstall: () => ipcRenderer.invoke(IPC_CHANNELS.app.quitAndInstall),
@@ -121,6 +122,8 @@ const desktopApi: DesktopApi = {
     write: (sessionId, data) => ipcRenderer.invoke(IPC_CHANNELS.ssh.write, { sessionId, data }),
     resize: (sessionId, cols, rows) =>
       ipcRenderer.invoke(IPC_CHANNELS.ssh.resize, { sessionId, cols, rows }),
+    acknowledgeData: (sessionId, length) =>
+      ipcRenderer.send(IPC_CHANNELS.ssh.dataAck, { sessionId, length }),
     disconnect: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.ssh.disconnect, { sessionId }),
     onData: (callback) => {
       const listener = (_event: Electron.IpcRendererEvent, payload: unknown) => {

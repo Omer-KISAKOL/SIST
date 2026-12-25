@@ -4,6 +4,7 @@ import type { ConnectionFormValues, ConnectionStatus } from '@shared/contracts/s
 import type { WorkspaceTab } from '@shared/contracts/workspace'
 
 import { useLocale } from '@/hooks/useLocale'
+import { cycleItemId, moveItem, neighborId } from '@/lib/tab-order'
 import { localizeKnownSshError, toUserErrorMessage } from '@/lib/user-error'
 import {
   createSftpTab,
@@ -15,7 +16,7 @@ import {
 
 type UseWorkspaceTabsOptions = {
   terminalSize: { cols: number; rows: number }
-  onTerminalData: (tabId: string, data: string) => void
+  onTerminalData: (tabId: string, data: string, onDone: () => void) => void
   onTerminalMessage: (tabId: string, message: string) => void
 }
 
@@ -79,9 +80,14 @@ export function useWorkspaceTabs({
 
     const unsubscribeSshData = window.desktopApi.ssh.onData((event) => {
       const tab = tabsRef.current.find((item) => item.sessionId === event.sessionId)
+      const acknowledge = () => {
+        window.desktopApi.ssh.acknowledgeData(event.sessionId, event.data.length)
+      }
 
       if (tab?.type === 'terminal') {
-        onTerminalDataRef.current(tab.id, event.data)
+        onTerminalDataRef.current(tab.id, event.data, acknowledge)
+      } else {
+        acknowledge()
       }
     })
 
@@ -227,13 +233,38 @@ export function useWorkspaceTabs({
         const next = current.filter((item) => item.id !== tabId)
 
         if (activeTabIdRef.current === tabId) {
-          setActiveTabId(next.at(-1)?.id ?? null)
+          setActiveTabId(neighborId(current, tabId))
         }
 
         return next
       })
     },
     [],
+  )
+
+  const moveTab = useCallback((tabId: string, toIndex: number) => {
+    setTabs((current) => moveItem(current, tabId, toIndex))
+  }, [])
+
+  const moveActiveTab = useCallback((step: 1 | -1) => {
+    const tabId = activeTabIdRef.current
+
+    if (tabId) {
+      setTabs((current) =>
+        moveItem(current, tabId, current.findIndex((tab) => tab.id === tabId) + step),
+      )
+    }
+  }, [])
+
+  const cycleTab = useCallback((step: 1 | -1) => {
+    setActiveTabId((current) => cycleItemId(tabsRef.current, current, step))
+  }, [])
+
+  const renameTab = useCallback(
+    (tabId: string, title: string) => {
+      updateTab(tabId, { customLabel: title.trim() || undefined })
+    },
+    [updateTab],
   )
 
   const connectTerminalTab = useCallback(
@@ -487,6 +518,10 @@ export function useWorkspaceTabs({
     addSftpTab,
     focusOrOpenSftpTab,
     closeTab,
+    moveTab,
+    moveActiveTab,
+    cycleTab,
+    renameTab,
     openTerminalSession,
     openSftpSession,
     connectTerminalTab,

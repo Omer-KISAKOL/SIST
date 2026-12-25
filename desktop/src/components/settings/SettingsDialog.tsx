@@ -9,6 +9,8 @@ import { AppearanceThemeSection } from './AppearanceThemeSection'
 import { LanguageSection } from './LanguageSection'
 import { ProfileExportSection } from './ProfileExportSection'
 import { ServerOpsFeaturesSection } from './ServerOpsFeaturesSection'
+import { ShortcutsSection } from './ShortcutsSection'
+import { TerminalSettingsSection } from './TerminalSettingsSection'
 
 type SettingsDialogProps = {
   open: boolean
@@ -16,7 +18,14 @@ type SettingsDialogProps = {
   onProfilesChanged?: () => void
 }
 
-type SettingsSectionId = 'language' | 'profiles' | 'snippets' | 'themes' | 'serverTools'
+type SettingsSectionId =
+  | 'language'
+  | 'terminal'
+  | 'shortcuts'
+  | 'profiles'
+  | 'snippets'
+  | 'themes'
+  | 'serverTools'
 
 export function SettingsDialog({ open, onClose, onProfilesChanged }: SettingsDialogProps) {
   const { t } = useLocale()
@@ -28,10 +37,27 @@ export function SettingsDialog({ open, onClose, onProfilesChanged }: SettingsDia
     }
   }, [open])
 
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        onClose()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose, open])
+
   const menuItems = useMemo(
     () =>
       [
         { id: 'language' as const, label: t('settings.language') },
+        { id: 'terminal' as const, label: t('terminalSettings.title') },
+        { id: 'shortcuts' as const, label: t('shortcuts.title') },
         { id: 'profiles' as const, label: t('settings.profilesTitle') },
         { id: 'snippets' as const, label: t('settings.snippetsTitle') },
         { id: 'themes' as const, label: t('settings.themes') },
@@ -44,6 +70,10 @@ export function SettingsDialog({ open, onClose, onProfilesChanged }: SettingsDia
     switch (section) {
       case 'language':
         return { title: t('settings.language'), help: null }
+      case 'terminal':
+        return { title: t('terminalSettings.title'), help: t('terminalSettings.help') }
+      case 'shortcuts':
+        return { title: t('shortcuts.title'), help: t('shortcuts.help') }
       case 'profiles':
         return { title: t('settings.profilesTitle'), help: t('settings.profilesHelp') }
       case 'snippets':
@@ -123,6 +153,8 @@ export function SettingsDialog({ open, onClose, onProfilesChanged }: SettingsDia
               }`}
             >
               {section === 'language' ? <LanguageSection panelMode /> : null}
+              {section === 'terminal' ? <TerminalSettingsSection /> : null}
+              {section === 'shortcuts' ? <ShortcutsSection /> : null}
               {section === 'profiles' ? (
                 <ProfileExportSection panelMode onChanged={onProfilesChanged} />
               ) : null}

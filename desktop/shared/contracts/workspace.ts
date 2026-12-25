@@ -6,6 +6,8 @@ export interface WorkspaceTabBase {
   id: string
   type: WorkspaceTabType
   label: string
+  /** Kullanıcının verdiği ad; yoksa `label` gösterilir. */
+  customLabel?: string
   sessionId: string | null
   status: ConnectionStatus
   errorMessage: string | null

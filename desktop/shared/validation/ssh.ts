@@ -135,6 +135,17 @@ export function assertWritePayload(input: unknown): { sessionId: string; data: s
   return { sessionId, data: value.data }
 }
 
+export function assertDataAckPayload(input: unknown): { sessionId: string; length: number } {
+  const value = assertObject(input, 'veri onayı')
+  const sessionId = assertSessionId(value.sessionId)
+
+  if (typeof value.length !== 'number' || !Number.isSafeInteger(value.length) || value.length < 0) {
+    throw new IpcValidationError('Veri onayı uzunluğu geçersiz.')
+  }
+
+  return { sessionId, length: value.length }
+}
+
 export function assertResizePayload(input: unknown): {
   sessionId: string
   cols: number
