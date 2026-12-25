@@ -1,11 +1,11 @@
-version: 2.6.2
+version: 2.7.0
 files:
-  - url: SIST-2.6.2-arm64-mac.zip
-    sha512: 1WNG3Y0EYu712JDoN4IZA7wihQhFHZD/kDMMdPmmc3i/2svNRzWL6FqQQQBR8vVWh4MnkFLWy1WRodC47UTxeA==
-    size: 129714690
-  - url: SIST-2.6.2-arm64.dmg
-    sha512: xI5oqHer9MrS9Fbe/3gtb5GR/KuN0ilFNYxITe2yXfWN5elgZaPIU7F2NskbMJJwXI5ZCygdE19KdPPjuPPEkw==
-    size: 129572907
-path: SIST-2.6.2-arm64-mac.zip
-sha512: 1WNG3Y0EYu712JDoN4IZA7wihQhFHZD/kDMMdPmmc3i/2svNRzWL6FqQQQBR8vVWh4MnkFLWy1WRodC47UTxeA==
-releaseDate: '2026-12-13T07:57:28.629Z'
+  - url: SIST-2.7.0-arm64-mac.zip
+    sha512: JG0pAx6GE/POuqSM+LJKYr/nxbDcMxd4yZgOeayy8Mpi2GISrFth88u6jAps0m6mzxK7DDooY5VxdRO75msINw==
+    size: 130002071
+  - url: SIST-2.7.0-arm64.dmg
+    sha512: AaTM4IFCtErGXmLz5FNERluAGgUxhBFcfnyLzxsaT+ZTziesHVxNLH7TVQNGgvl6ldarPIuLj93qvZ1M4RpHZA==
+    size: 129846534
+path: SIST-2.7.0-arm64-mac.zip
+sha512: JG0pAx6GE/POuqSM+LJKYr/nxbDcMxd4yZgOeayy8Mpi2GISrFth88u6jAps0m6mzxK7DDooY5VxdRO75msINw==
+releaseDate: '2026-12-25T06:55:59.552Z'
