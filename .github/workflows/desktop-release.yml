@@ -13,6 +13,7 @@ permissions:
 
 concurrency:
   group: desktop-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -21,7 +22,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: windows, script: 'dist:win' }
-          - { os: macos-15, name: macos, script: 'dist:mac' }
+          - { os: macos-latest, name: macos, script: 'dist:mac' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
