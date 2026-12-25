@@ -6,6 +6,8 @@ export type TerminalSettings = {
   fontSize: number
   scrollback: number
   webgl: boolean
+  /** Bağlı bir terminal veya SFTP sekmesi kapatılırken onay istenir. */
+  confirmClose: boolean
 }
 
 export const MIN_FONT_SIZE = 8
@@ -17,6 +19,7 @@ export const DEFAULT_TERMINAL_SETTINGS: TerminalSettings = {
   fontSize: 13,
   scrollback: 5_000,
   webgl: true,
+  confirmClose: true,
 }
 
 const DEFAULT_FONT_STACK =
@@ -44,6 +47,8 @@ export function parseTerminalSettings(stored: unknown): TerminalSettings {
       ? (value.scrollback as number)
       : defaults.scrollback,
     webgl: typeof value.webgl === 'boolean' ? value.webgl : defaults.webgl,
+    confirmClose:
+      typeof value.confirmClose === 'boolean' ? value.confirmClose : defaults.confirmClose,
   }
 }
 

@@ -14,6 +14,7 @@ import { HostFingerprintDialog } from '@/components/connection/HostFingerprintDi
 import type { QuickConnectTarget } from '@/components/connection/QuickConnectInput'
 import { ServerHome } from '@/components/profiles/ServerHome'
 import { SftpTabPanel } from '@/components/sftp/SftpTabPanel'
+import { CloseTabDialog } from '@/components/workspace/CloseTabDialog'
 import { TerminalTabPanel } from '@/components/workspace/TerminalTabPanel'
 import { WorkspaceTabBar } from '@/components/workspace/WorkspaceTabBar'
 import { Button } from '@/components/ui/Button'
@@ -35,6 +36,7 @@ import type { ShortcutAction } from '@/lib/shortcuts'
 import {
   changeFontSize,
   DEFAULT_TERMINAL_SETTINGS,
+  terminalSettingsStore,
   updateTerminalSettings,
 } from '@/lib/terminal-settings'
 import { toUserErrorMessage } from '@/lib/user-error'
@@ -79,6 +81,7 @@ export function AppShell({ appVersion }: AppShellProps) {
   const [syncingProfiles, setSyncingProfiles] = useState(false)
   const [migrationChecked, setMigrationChecked] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [closingTabId, setClosingTabId] = useState<string | null>(null)
   const [connectionFormTabId, setConnectionFormTabId] = useState<string | null>(null)
 
   const handleTerminalData = useCallback((tabId: string, data: string, onDone: () => void) => {
@@ -384,17 +387,8 @@ export function AppShell({ appVersion }: AppShellProps) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [view, settingsOpen, showMigrationDialog, hostVerification.pendingRequest, handleBackToServers])
 
-  const handleCloseTab = useCallback(
+  const closeTabNow = useCallback(
     async (tabId: string) => {
-      const closing = workspace.tabs.find((tab) => tab.id === tabId)
-
-      if (
-        closing?.status === 'connected' &&
-        !window.confirm(t('workspace.closeConnectedConfirm', { label: getTabTitle(closing) }))
-      ) {
-        return
-      }
-
       const willBeEmpty = workspace.tabs.filter((tab) => tab.id !== tabId).length === 0
       await workspace.closeTab(tabId)
       terminalApisRef.current.delete(tabId)
@@ -403,8 +397,20 @@ export function AppShell({ appVersion }: AppShellProps) {
         setView('servers')
       }
     },
-    [t, workspace],
+    [workspace],
   )
+
+  const handleCloseTab = (tabId: string) => {
+    const tab = workspace.tabs.find((item) => item.id === tabId)
+
+    if (tab?.status === 'connected' && terminalSettingsStore.get().confirmClose) {
+      setClosingTabId(tabId)
+    } else {
+      void closeTabNow(tabId)
+    }
+  }
+
+  const closingTab = workspace.tabs.find((tab) => tab.id === closingTabId)
 
   const showWorkspace = view === 'workspace' && workspace.hasOpenTabs
   // Sekme sırası değişince paneller DOM'da taşınmasın; kaydırma konumları sıfırlanır.
@@ -456,7 +462,7 @@ export function AppShell({ appVersion }: AppShellProps) {
         return true
       case 'closeTab':
         if (!event.repeat && showWorkspace && workspace.activeTabId) {
-          void handleCloseTab(workspace.activeTabId)
+          handleCloseTab(workspace.activeTabId)
         }
         return true
       case 'nextTab':
@@ -758,7 +764,7 @@ export function AppShell({ appVersion }: AppShellProps) {
               tabs={workspace.tabs}
               activeTabId={workspace.activeTabId}
               onSelectTab={workspace.setActiveTabId}
-              onCloseTab={(tabId) => void handleCloseTab(tabId)}
+              onCloseTab={handleCloseTab}
               onMoveTab={workspace.moveTab}
               onRenameTab={workspace.renameTab}
             />
@@ -916,6 +922,20 @@ export function AppShell({ appVersion }: AppShellProps) {
           open
           onClose={handleCloseSettings}
           onProfilesChanged={() => void profiles.refresh()}
+        />
+      ) : null}
+
+      {closingTab ? (
+        <CloseTabDialog
+          label={getTabTitle(closingTab)}
+          onConfirm={(dontAskAgain) => {
+            if (dontAskAgain) {
+              updateTerminalSettings({ confirmClose: false })
+            }
+            setClosingTabId(null)
+            void closeTabNow(closingTab.id)
+          }}
+          onClose={() => setClosingTabId(null)}
         />
       ) : null}
 

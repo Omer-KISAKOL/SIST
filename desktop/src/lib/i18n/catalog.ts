@@ -108,6 +108,10 @@ export const messagesTr = {
   workspace: {
     addTab: 'Yeni sekme ekle',
     closeTab: '{label} sekmesini kapat',
+    closeConnectedTitle: 'Bağlantı kapatılsın mı?',
+    closeConnectedAction: 'Kapat',
+    closeDontAskAgain: 'Bir daha sorma',
+    closeDontAskAgainHelp: 'Ayarlar > Terminal bölümünden yeniden açabilirsiniz.',
     closeConnectedConfirm: '"{label}" bağlantısı açık. Sekme kapatılıp bağlantı kesilsin mi?',
     renameTab: '{label} sekmesini yeniden adlandır',
     renameHint: 'Yeniden adlandırmak için çift tıklayın',
@@ -268,6 +272,8 @@ export const messagesTr = {
     scrollbackHelp: 'Yüksek değerler her sekmede daha fazla bellek kullanır.',
     webgl: 'Donanım hızlandırmalı çizim',
     webglHelp: 'Terminalde bozuk veya boş görüntü oluşursa kapatın.',
+    confirmClose: 'Bağlı sekmeyi kapatırken sor',
+    confirmCloseHelp: 'Kapalıyken terminal ve SFTP sekmeleri sormadan kapanır, bağlantı kesilir.',
     reset: 'Varsayılana döndür',
   },
   shortcuts: {
@@ -640,6 +646,10 @@ export const messagesEn = {
   workspace: {
     addTab: 'Add new tab',
     closeTab: 'Close tab {label}',
+    closeConnectedTitle: 'Close connection?',
+    closeConnectedAction: 'Close',
+    closeDontAskAgain: "Don't ask again",
+    closeDontAskAgainHelp: 'You can turn this back on in Settings > Terminal.',
     closeConnectedConfirm: '"{label}" is still connected. Close the tab and disconnect?',
     renameTab: 'Rename tab {label}',
     renameHint: 'Double-click to rename',
@@ -799,6 +809,8 @@ export const messagesEn = {
     scrollbackHelp: 'Higher values use more memory in every tab.',
     webgl: 'Hardware-accelerated rendering',
     webglHelp: 'Turn this off if the terminal looks garbled or blank.',
+    confirmClose: 'Ask before closing a connected tab',
+    confirmCloseHelp: 'When off, terminal and SFTP tabs close and disconnect without asking.',
     reset: 'Reset to defaults',
   },
   shortcuts: {

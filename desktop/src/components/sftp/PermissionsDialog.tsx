@@ -4,9 +4,8 @@ import type { FileEntry } from '@shared/contracts/sftp'
 import { parseOctalPermissions, toOctalPermissions } from '@shared/file-mode'
 
 import { Button } from '@/components/ui/Button'
+import { DialogFrame } from '@/components/ui/DialogFrame'
 import { useLocale } from '@/hooks/useLocale'
-
-import { DialogFrame } from './DialogFrame'
 
 type PermissionsDialogProps = {
   entries: FileEntry[]
