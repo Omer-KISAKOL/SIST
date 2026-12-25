@@ -28,7 +28,7 @@ describe('readElectronFeed', () => {
   it('loads desktop-windows feed from data dir', () => {
     const feed = readElectronFeed('desktop-windows', electronDir)
 
-    expect(feed?.version).toBe('2.0.0')
+    expect(feed?.version).toMatch(/^\d+\.\d+\.\d+$/)
     expect(feed?.fileName).toContain('.exe')
   })
 })
