@@ -13,7 +13,7 @@ export const DEFAULT_FILE_SORT: FileSortState = { key: 'name', direction: 'asc' 
 const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 function kindRank(entry: FileEntry): number {
-  return entry.kind === 'directory' ? 0 : entry.kind === 'symlink' ? 1 : 2
+  return ['directory', 'symlink', 'file', 'other'].indexOf(entry.kind)
 }
 
 function compareBy(a: FileEntry, b: FileEntry, key: FileSortKey): number {

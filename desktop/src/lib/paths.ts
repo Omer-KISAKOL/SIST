@@ -1,17 +1,10 @@
+import { isWindowsStylePath } from '@/lib/path-breadcrumbs'
+
 export { getParentPath, splitPathToBreadcrumbs, normalizeNavigatedPath } from '@/lib/path-breadcrumbs'
 
-export function joinPath(base: string, name: string): string {
-  if (base.endsWith('/')) {
-    return `${base}${name}`
-  }
+/** Yerel (Windows dahil) ya da uzak yolun son parçası. */
+export function getBaseName(path: string): string {
+  const separator = isWindowsStylePath(path) ? /[\\/]+/ : /\/+/
 
-  return `${base}/${name}`
-}
-
-export function joinLocalPath(base: string, name: string): string {
-  if (base.endsWith('/')) {
-    return `${base}${name}`
-  }
-
-  return `${base}/${name}`
+  return path.split(separator).findLast((part) => part.length > 0) ?? path
 }

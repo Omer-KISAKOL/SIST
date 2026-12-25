@@ -5,9 +5,9 @@ import type { FileEntry } from '@shared/contracts/sftp'
 import { applyPathTabCompletion, getPathCompletionContext } from '../path-completion'
 
 const entries: FileEntry[] = [
-  { name: 'backend', path: '/var/www/backend', kind: 'directory', size: null, modifiedAt: null, permissions: null },
-  { name: 'html', path: '/var/www/html', kind: 'directory', size: null, modifiedAt: null, permissions: null },
-  { name: 'notes.txt', path: '/var/www/notes.txt', kind: 'file', size: 10, modifiedAt: null, permissions: null },
+  { name: 'backend', path: '/var/www/backend', kind: 'directory', size: null, modifiedAt: null, permissions: null, mode: null, linksToDirectory: false },
+  { name: 'html', path: '/var/www/html', kind: 'directory', size: null, modifiedAt: null, permissions: null, mode: null, linksToDirectory: false },
+  { name: 'notes.txt', path: '/var/www/notes.txt', kind: 'file', size: 10, modifiedAt: null, permissions: null, mode: null, linksToDirectory: false },
 ]
 
 describe('getPathCompletionContext', () => {
@@ -40,6 +40,8 @@ describe('applyPathTabCompletion', () => {
         size: null,
         modifiedAt: null,
         permissions: null,
+        mode: null,
+        linksToDirectory: false,
       },
       {
         name: 'backend-web',
@@ -48,6 +50,8 @@ describe('applyPathTabCompletion', () => {
         size: null,
         modifiedAt: null,
         permissions: null,
+        mode: null,
+        linksToDirectory: false,
       },
     ]
     const result = applyPathTabCompletion('/var/back', 'remote', dual)

@@ -1,7 +1,7 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 
 import type { HostVerifyRequestEvent } from '@shared/contracts/host'
-import type { SftpStatusEvent } from '@shared/contracts/sftp'
+import type { OperationProgressEvent, SftpStatusEvent } from '@shared/contracts/sftp'
 import type { SshDataEvent, SshStatusEvent } from '@shared/contracts/ssh'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 
@@ -157,10 +157,26 @@ const desktopApi: DesktopApi = {
     connect: (input) => ipcRenderer.invoke(IPC_CHANNELS.sftp.connect, input),
     listDir: (sessionId, path) =>
       ipcRenderer.invoke(IPC_CHANNELS.sftp.listDir, { sessionId, path }),
-    upload: (sessionId, localPath, remotePath) =>
-      ipcRenderer.invoke(IPC_CHANNELS.sftp.upload, { sessionId, localPath, remotePath }),
-    download: (sessionId, remotePath, localPath) =>
-      ipcRenderer.invoke(IPC_CHANNELS.sftp.download, { sessionId, remotePath, localPath }),
+    createDirectory: (sessionId, parent, name) =>
+      ipcRenderer.invoke(IPC_CHANNELS.sftp.createDirectory, { sessionId, parent, name }),
+    rename: (sessionId, path, name) =>
+      ipcRenderer.invoke(IPC_CHANNELS.sftp.rename, { sessionId, path, name }),
+    changeMode: (sessionId, path, mode) =>
+      ipcRenderer.invoke(IPC_CHANNELS.sftp.changeMode, { sessionId, path, mode }),
+    remove: (request) => ipcRenderer.invoke(IPC_CHANNELS.sftp.remove, request),
+    transfer: (request) => ipcRenderer.invoke(IPC_CHANNELS.sftp.transfer, request),
+    cancelOperation: (operationId) =>
+      ipcRenderer.invoke(IPC_CHANNELS.sftp.cancelOperation, { operationId }),
+    onOperationProgress: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: unknown) => {
+        callback(payload as OperationProgressEvent)
+      }
+
+      ipcRenderer.on(IPC_CHANNELS.sftp.operationProgress, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.sftp.operationProgress, listener)
+      }
+    },
     disconnect: (sessionId) =>
       ipcRenderer.invoke(IPC_CHANNELS.sftp.disconnect, { sessionId }),
     onStatus: (callback) => {
@@ -205,6 +221,13 @@ const desktopApi: DesktopApi = {
     selectPrivateKey: () => ipcRenderer.invoke(IPC_CHANNELS.files.selectPrivateKey),
     getHomeDir: () => ipcRenderer.invoke(IPC_CHANNELS.files.getHomeDir),
     listLocalDir: (path) => ipcRenderer.invoke(IPC_CHANNELS.files.listLocalDir, { path }),
+    createLocalDirectory: (parent, name) =>
+      ipcRenderer.invoke(IPC_CHANNELS.files.createLocalDirectory, { parent, name }),
+    renameLocal: (path, name) => ipcRenderer.invoke(IPC_CHANNELS.files.renameLocal, { path, name }),
+    changeLocalMode: (path, mode) =>
+      ipcRenderer.invoke(IPC_CHANNELS.files.changeLocalMode, { path, mode }),
+    trashLocal: (path) => ipcRenderer.invoke(IPC_CHANNELS.files.trashLocal, { path }),
+    getPathForFile: (file) => webUtils.getPathForFile(file),
   },
   serverOps: {
     getContext: (sessionId) =>

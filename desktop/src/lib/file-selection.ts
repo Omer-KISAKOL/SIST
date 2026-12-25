@@ -9,8 +9,22 @@ export interface TransferDragPayload {
 
 export const TRANSFER_DRAG_MIME = 'application/x-terminalssh-transfer'
 
+export interface SelectionModifiers {
+  ctrlKey: boolean
+  metaKey: boolean
+  shiftKey: boolean
+}
+
+export const NO_MODIFIERS: SelectionModifiers = { ctrlKey: false, metaKey: false, shiftKey: false }
+
+/** Aygıt, soket ve adlandırılmış borular aktarılamaz. */
 export function isTransferableEntry(entry: FileEntry): boolean {
-  return entry.kind === 'file' || entry.kind === 'symlink'
+  return entry.kind !== 'other'
+}
+
+/** Klasörler ve klasöre giden bağlar açılabilir. */
+export function isNavigableEntry(entry: FileEntry): boolean {
+  return entry.kind === 'directory' || entry.linksToDirectory
 }
 
 export function getTransferableEntries(
@@ -25,7 +39,7 @@ export function selectEntry(
   entry: FileEntry,
   selectedPaths: ReadonlySet<string>,
   anchorPath: string | null,
-  modifiers: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean },
+  modifiers: SelectionModifiers,
 ): { selectedPaths: Set<string>; anchorPath: string } {
   const multiModifier = modifiers.ctrlKey || modifiers.metaKey
 

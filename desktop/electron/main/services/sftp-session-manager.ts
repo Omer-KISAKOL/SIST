@@ -2,17 +2,32 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 
 import { webContents } from 'electron'
-import { Client, type SFTPWrapper } from 'ssh2'
+import { Client } from 'ssh2'
 
 import type {
   FileEntry,
-  FileEntryKind,
+  OperationProgressEvent,
+  RemoveResult,
   SftpConnectResponse,
+  SftpRemoveRequest,
   SftpStatusEvent,
+  SftpTransferRequest,
+  SftpTransferResult,
 } from '@shared/contracts/sftp'
 import { IPC_CHANNELS } from '@shared/ipc-channels'
 
 import type { ResolvedConnectRequest } from './connect-resolver'
+import {
+  removeEntries,
+  renameEntry,
+  transferEntries,
+  type OperationContext,
+  type OperationProgress,
+} from './file-operations'
+import { listEntries } from './file-system-adapter'
+import { localFileSystem } from './local-file-system'
+import { RemoteFileSystem } from './remote-file-system'
+import { FileOperationError, toFileOperationError } from './sftp-errors'
 import { mapSshError } from './ssh-errors'
 import { buildSshConnectConfig, CONNECTION_TIMEOUT_MS } from './ssh-connection-builder'
 import { hostVerificationService } from './host-verification-service'
@@ -23,36 +38,39 @@ type ConnectionStatus = SftpStatusEvent['status']
 interface SftpSession {
   sessionId: string
   client: Client
-  sftp: SFTPWrapper | null
+  fs: RemoteFileSystem | null
   status: ConnectionStatus
   webContentsId: number
   timeoutId: ReturnType<typeof setTimeout> | null
 }
 
-function formatRemotePermissions(mode: number): string {
-  const types = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx']
-  const owner = types[(mode >> 6) & 7] ?? '---'
-  const group = types[(mode >> 3) & 7] ?? '---'
-  const other = types[mode & 7] ?? '---'
-  const prefix = (mode & 0o40000) !== 0 ? 'd' : (mode & 0o120000) !== 0 ? 'l' : '-'
-
-  return `${prefix}${owner}${group}${other}`
+interface RunningOperation {
+  sessionId: string
+  webContentsId: number
+  controller: AbortController
 }
 
-function toRemoteKind(mode: number): FileEntryKind {
-  if ((mode & 0o40000) !== 0) {
-    return 'directory'
+/** Arayüzü mesaj yağmuruna tutmamak için ilerleme bildirimleri arasındaki en kısa süre. */
+const PROGRESS_INTERVAL_MS = 100
+
+function toAbsoluteRemotePath(remotePath: string): string {
+  return path.posix.resolve('/', remotePath)
+}
+
+/** Kök dizini silme/yeniden adlandırma isteklerini reddeder. */
+function toRemovableRemotePath(remotePath: string): string {
+  const absolutePath = toAbsoluteRemotePath(remotePath)
+
+  if (absolutePath === '/') {
+    throw new FileOperationError('permissionDenied')
   }
 
-  if ((mode & 0o120000) !== 0) {
-    return 'symlink'
-  }
-
-  return 'file'
+  return absolutePath
 }
 
 export class SftpSessionManager {
   private readonly sessions = new Map<string, SftpSession>()
+  private readonly operations = new Map<string, RunningOperation>()
 
   async connect(webContentsId: number, request: ResolvedConnectRequest): Promise<SftpConnectResponse> {
     const sessionId = randomUUID()
@@ -61,7 +79,7 @@ export class SftpSessionManager {
     const session: SftpSession = {
       sessionId,
       client,
-      sftp: null,
+      fs: null,
       status: 'connecting',
       webContentsId,
       timeoutId: null,
@@ -116,7 +134,7 @@ export class SftpSessionManager {
             return
           }
 
-          session.sftp = sftp
+          session.fs = new RemoteFileSystem(sftp)
           session.status = 'connected'
           this.emitStatus(session, 'connected')
           settle(() => resolve({ sessionId }))
@@ -157,99 +175,73 @@ export class SftpSessionManager {
     })
   }
 
-  async listDirectory(webContentsId: number, sessionId: string, remotePath: string): Promise<FileEntry[]> {
-    const session = this.getOwnedSession(webContentsId, sessionId)
+  listDirectory(webContentsId: number, sessionId: string, remotePath: string): Promise<FileEntry[]> {
+    return this.withRemote(webContentsId, sessionId, (fs) =>
+      listEntries(fs, toAbsoluteRemotePath(remotePath)),
+    )
+  }
 
-    if (!session.sftp || session.status !== 'connected') {
-      throw new Error('Aktif bir SFTP oturumu bulunamadı.')
-    }
+  createDirectory(
+    webContentsId: number,
+    sessionId: string,
+    parent: string,
+    name: string,
+  ): Promise<void> {
+    return this.withRemote(webContentsId, sessionId, async (fs) => {
+      const directory = fs.join(toAbsoluteRemotePath(parent), name)
 
-    const normalizedPath = remotePath.startsWith('/') ? remotePath : `/${remotePath}`
+      // OpenSSH "zaten var" durumunu genel hata koduyla bildirir; nedeni önceden ayırt ederiz.
+      if (await fs.lstat(directory)) {
+        throw new FileOperationError('alreadyExists')
+      }
 
-    return new Promise<FileEntry[]>((resolve, reject) => {
-      session.sftp?.readdir(normalizedPath, (error, list) => {
-        if (error) {
-          reject(new Error('Uzak dizin okunamadı.'))
-          return
-        }
-
-        const entries = list
-          .map((item) => {
-            const attrs = item.attrs
-            const entryPath = path.posix.join(normalizedPath, item.filename)
-
-            return {
-              name: item.filename,
-              path: entryPath,
-              kind: toRemoteKind(attrs.mode ?? 0),
-              size: attrs.size ?? null,
-              modifiedAt: attrs.mtime ? new Date(attrs.mtime * 1000).toISOString() : null,
-              permissions: formatRemotePermissions(attrs.mode ?? 0),
-            } satisfies FileEntry
-          })
-          .sort((left, right) => {
-            if (left.kind === 'directory' && right.kind !== 'directory') {
-              return -1
-            }
-
-            if (left.kind !== 'directory' && right.kind === 'directory') {
-              return 1
-            }
-
-            return left.name.localeCompare(right.name, 'tr')
-          })
-
-        resolve(entries)
-      })
+      await fs.makeDirectory(directory, null)
     })
   }
 
-  async upload(
-    webContentsId: number,
-    sessionId: string,
-    localPath: string,
-    remotePath: string,
-  ): Promise<void> {
-    const session = this.getOwnedSession(webContentsId, sessionId)
-
-    if (!session.sftp || session.status !== 'connected') {
-      throw new Error('Aktif bir SFTP oturumu bulunamadı.')
-    }
-
-    return new Promise<void>((resolve, reject) => {
-      session.sftp?.fastPut(localPath, remotePath, (error) => {
-        if (error) {
-          reject(new Error('Dosya yüklenemedi.'))
-          return
-        }
-
-        resolve()
-      })
+  rename(webContentsId: number, sessionId: string, remotePath: string, name: string): Promise<void> {
+    return this.withRemote(webContentsId, sessionId, (fs) => {
+      const from = toRemovableRemotePath(remotePath)
+      return renameEntry(fs, from, fs.join(path.posix.dirname(from), name))
     })
   }
 
-  async download(
+  changeMode(
     webContentsId: number,
     sessionId: string,
     remotePath: string,
-    localPath: string,
+    mode: number,
   ): Promise<void> {
-    const session = this.getOwnedSession(webContentsId, sessionId)
+    return this.withRemote(webContentsId, sessionId, (fs) =>
+      fs.changeMode(toAbsoluteRemotePath(remotePath), mode),
+    )
+  }
 
-    if (!session.sftp || session.status !== 'connected') {
-      throw new Error('Aktif bir SFTP oturumu bulunamadı.')
-    }
-
-    return new Promise<void>((resolve, reject) => {
-      session.sftp?.fastGet(remotePath, localPath, (error) => {
-        if (error) {
-          reject(new Error('Dosya indirilemedi.'))
-          return
-        }
-
-        resolve()
-      })
+  remove(webContentsId: number, request: SftpRemoveRequest): Promise<RemoveResult> {
+    return this.withRemote(webContentsId, request.sessionId, (fs) => {
+      const paths = request.paths.map(toRemovableRemotePath)
+      return this.runOperation(webContentsId, request, (context) =>
+        removeEntries(fs, paths, context),
+      )
     })
+  }
+
+  transfer(webContentsId: number, request: SftpTransferRequest): Promise<SftpTransferResult> {
+    return this.withRemote(webContentsId, request.sessionId, (fs) => {
+      const [source, target] =
+        request.direction === 'upload' ? [localFileSystem, fs] : [fs, localFileSystem]
+      return this.runOperation(webContentsId, request, (context) =>
+        transferEntries(source, target, request, context),
+      )
+    })
+  }
+
+  cancelOperation(webContentsId: number, operationId: string): void {
+    const operation = this.operations.get(operationId)
+
+    if (operation?.webContentsId === webContentsId) {
+      operation.controller.abort()
+    }
   }
 
   disconnect(webContentsId: number, sessionId: string): void {
@@ -289,6 +281,53 @@ export class SftpSessionManager {
     }
   }
 
+  private async withRemote<T>(
+    webContentsId: number,
+    sessionId: string,
+    run: (fs: RemoteFileSystem) => Promise<T>,
+  ): Promise<T> {
+    const session = this.getOwnedSession(webContentsId, sessionId)
+
+    if (!session.fs || session.status !== 'connected') {
+      throw new Error('Aktif bir SFTP oturumu bulunamadı.')
+    }
+
+    try {
+      return await run(session.fs)
+    } catch (error) {
+      throw toFileOperationError(error)
+    }
+  }
+
+  private async runOperation<T>(
+    webContentsId: number,
+    { operationId, sessionId }: { operationId: string; sessionId: string },
+    run: (context: OperationContext) => Promise<T>,
+  ): Promise<T> {
+    const controller = new AbortController()
+    let lastReportAt = 0
+
+    const onProgress = (progress: OperationProgress) => {
+      const now = Date.now()
+
+      if (now - lastReportAt < PROGRESS_INTERVAL_MS) {
+        return
+      }
+
+      lastReportAt = now
+      const event: OperationProgressEvent = { operationId, ...progress }
+      this.send(webContentsId, IPC_CHANNELS.sftp.operationProgress, event)
+    }
+
+    this.operations.set(operationId, { sessionId, webContentsId, controller })
+
+    try {
+      return await run({ signal: controller.signal, onProgress })
+    } finally {
+      this.operations.delete(operationId)
+    }
+  }
+
   private getOwnedSession(webContentsId: number, sessionId: string): SftpSession {
     const session = this.sessions.get(sessionId)
 
@@ -305,6 +344,7 @@ export class SftpSessionManager {
 
   private finalizeSession(session: SftpSession, status: ConnectionStatus, message?: string): void {
     session.status = status
+    session.fs?.close()
     this.emitStatus(session, status, message)
     this.sessions.delete(session.sessionId)
   }
@@ -323,13 +363,15 @@ export class SftpSessionManager {
       message,
     }
 
-    const contents = webContents.fromId(session.webContentsId)
+    this.send(session.webContentsId, IPC_CHANNELS.sftp.status, payload)
+  }
 
-    if (!contents || contents.isDestroyed()) {
-      return
+  private send(webContentsId: number, channel: string, payload: unknown): void {
+    const contents = webContents.fromId(webContentsId)
+
+    if (contents && !contents.isDestroyed()) {
+      contents.send(channel, payload)
     }
-
-    contents.send(IPC_CHANNELS.sftp.status, payload)
   }
 }
 

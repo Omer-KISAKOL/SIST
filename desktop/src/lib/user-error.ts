@@ -1,3 +1,4 @@
+import { findSftpErrorCode, type SftpErrorCode } from '@shared/errors/sftp-messages'
 import { SSH_ERROR_MESSAGES } from '@shared/errors/ssh-messages'
 
 const TECHNICAL_PATTERNS = [
@@ -55,4 +56,14 @@ export function localizeKnownSshError(
   return message === SSH_ERROR_MESSAGES.PASSWORDLESS_AUTH_FAILED
     ? messages.errors.passwordlessFailed
     : message
+}
+
+/** Ana süreçten gelen bilinen Türkçe dosya işlemi iletilerini seçili dile çevirir. */
+export function localizeSftpError(
+  message: string,
+  messages: { sftpErrors: Record<SftpErrorCode, string> },
+): string {
+  const code = findSftpErrorCode(message)
+
+  return code ? messages.sftpErrors[code] : message
 }
