@@ -66,6 +66,12 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true })
 })
 
+/** Windows Unix izinlerini tutmaz; orada chmod sonrası gerçekte oluşan değer beklenir. */
+function setMode(target: string, mode: number): number {
+  chmodSync(target, mode)
+  return process.platform === 'win32' ? statSync(target).mode & 0o777 : mode
+}
+
 describe('listEntries', () => {
   it('dosya, klasör ve bağları ayırt eder', async () => {
     writeFileSync(path.join(from, 'dosya.txt'), 'abc')
@@ -90,14 +96,14 @@ describe('transferEntries', () => {
     writeFileSync(path.join(from, 'proje/büyük.bin'), content)
     writeFileSync(path.join(from, 'proje/sıfır'), '')
     writeFileSync(path.join(from, 'proje/çalıştır.sh'), '#!/bin/sh')
-    chmodSync(path.join(from, 'proje/çalıştır.sh'), 0o700)
+    const scriptMode = setMode(path.join(from, 'proje/çalıştır.sh'), 0o700)
 
     const result = await transfer(['proje'])
 
     expect(result).toMatchObject({ status: 'completed', transferred: 3, failures: [] })
     expect(readFileSync(path.join(to, 'proje/büyük.bin')).equals(content)).toBe(true)
     expect(statSync(path.join(to, 'proje/sıfır')).size).toBe(0)
-    expect(statSync(path.join(to, 'proje/çalıştır.sh')).mode & 0o777).toBe(0o700)
+    expect(statSync(path.join(to, 'proje/çalıştır.sh')).mode & 0o777).toBe(scriptMode)
     expect(statSync(path.join(to, 'proje/boş')).isDirectory()).toBe(true)
   })
 
@@ -122,14 +128,14 @@ describe('transferEntries', () => {
   it('üzerine yazarken mevcut izinleri ve bağı korur', async () => {
     writeFileSync(path.join(from, 'a'), 'yeni')
     writeFileSync(path.join(to, 'gerçek'), 'eski')
-    chmodSync(path.join(to, 'gerçek'), 0o600)
+    const mode = setMode(path.join(to, 'gerçek'), 0o600)
     symlinkSync('gerçek', path.join(to, 'a'))
 
     await transfer(['a'], { policy: 'overwrite' })
 
     expect(lstatSync(path.join(to, 'a')).isSymbolicLink()).toBe(true)
     expect(readFileSync(path.join(to, 'gerçek'), 'utf8')).toBe('yeni')
-    expect(statSync(path.join(to, 'gerçek')).mode & 0o777).toBe(0o600)
+    expect(statSync(path.join(to, 'gerçek')).mode & 0o777).toBe(mode)
   })
 
   it('farklı türdeki hedefi değiştirmez', async () => {

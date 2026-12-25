@@ -1,0 +1,116 @@
+# Windows ve macOS kurulum paketlerini gerçek işletim sistemlerinde derler, kurup açar
+# ve çalıştırıldığı dala ekler. Sürüm numarası desktop/package.json içinden gelir.
+name: Desktop release (Windows + macOS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows, script: 'dist:win' }
+          - { os: macos-latest, name: macos, script: 'dist:mac' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Test
+        working-directory: desktop
+        run: pnpm --filter @terminalssh/api-client build && pnpm test
+      - name: Package
+        working-directory: desktop
+        run: pnpm ${{ matrix.script }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Install and launch (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content desktop/package.json | ConvertFrom-Json).version
+          $setup = Resolve-Path "desktop/release/SIST Setup $version.exe"
+          Start-Process $setup -ArgumentList '/S', "/D=$env:RUNNER_TEMP\SIST" -Wait
+          $exe = "$env:RUNNER_TEMP\SIST\SIST.exe"
+          $installed = (Get-Item $exe).VersionInfo.ProductVersion
+          Write-Host "Installed version: $installed"
+          if (-not $installed.StartsWith($version)) { throw "Unexpected version $installed" }
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9222'
+      - name: Install and launch (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          hdiutil attach "desktop/release/SIST-$version-arm64.dmg" -mountpoint "$RUNNER_TEMP/dmg" -nobrowse
+          cp -R "$RUNNER_TEMP/dmg/SIST.app" "$RUNNER_TEMP/SIST.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/SIST.app"
+          test "$(defaults read "$RUNNER_TEMP/SIST.app/Contents/Info" CFBundleShortVersionString)" = "$version"
+          "$RUNNER_TEMP/SIST.app/Contents/MacOS/SIST" --remote-debugging-port=9222 > "$RUNNER_TEMP/app.log" 2>&1 &
+      - name: Check that the window loaded
+        run: |
+          for _ in $(seq 30); do
+            pages=$(curl -s http://127.0.0.1:9222/json || true)
+            if grep -q '"title": "SIST' <<< "$pages"; then echo "$pages"; exit 0; fi
+            sleep 2
+          done
+          echo "$pages"; cat "$RUNNER_TEMP/app.log" || true
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            desktop/release/latest*.yml
+            desktop/release/SIST*.exe
+            desktop/release/SIST*.dmg
+            desktop/release/SIST*.zip
+            desktop/release/SIST*.blockmap
+
+  commit:
+    needs: build
+    if: github.ref_name != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          path: desktop/release
+          merge-multiple: true
+      - name: Replace old packages and commit
+        run: |
+          (cd server/data/releases/electron && rm -f *.exe *.exe.blockmap *.dmg *.dmg.blockmap *-mac.zip *-mac.zip.blockmap)
+          bash scripts/publish-desktop-releases.sh
+          version=$(node -p "require('./desktop/package.json').version")
+          git lfs install --local
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A server/data/releases server/data/releases.json
+          git commit -m "chore: add desktop $version packages for Windows and macOS"
+          git push

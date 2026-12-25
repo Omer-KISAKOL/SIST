@@ -1,8 +1,8 @@
-version: 2.0.0
+version: 2.7.0
 files:
-  - url: TerminalSSH Setup 2.0.0.exe
-    sha512: Le8TD+QFL6SSoYBlfCMNxwJIi+6pLo2e5i5IByC/k3LC8v5rFpEzJdc/x9Cq4EX66ZcNoYjMvDgcVXs8Ky47eg==
-    size: 113644834
-path: TerminalSSH Setup 2.0.0.exe
-sha512: Le8TD+QFL6SSoYBlfCMNxwJIi+6pLo2e5i5IByC/k3LC8v5rFpEzJdc/x9Cq4EX66ZcNoYjMvDgcVXs8Ky47eg==
-releaseDate: '2026-11-23T11:09:10.704Z'
+  - url: SIST Setup 2.7.0.exe
+    sha512: kyjeCAKma+lEgX/uIfBxsQSJuZUN6IwFlvG0Q8x835ZX6GSmuknB09W/x7enoVlNvcQ083oh++qpfsOUkXBTFQ==
+    size: 114487421
+path: SIST Setup 2.7.0.exe
+sha512: kyjeCAKma+lEgX/uIfBxsQSJuZUN6IwFlvG0Q8x835ZX6GSmuknB09W/x7enoVlNvcQ083oh++qpfsOUkXBTFQ==
+releaseDate: '2026-12-25T06:51:33.864Z'

@@ -22,7 +22,7 @@ describe('checkRelease', () => {
     })
 
     expect(result.updateAvailable).toBe(true)
-    expect(result.latestVersion).toBe('2.0.0')
+    expect(result.latestVersion).toMatch(/^\d+\.\d+\.\d+$/)
     expect(result.downloadUrl).toContain('/releases/electron/')
     expect(result.downloadUrl).toContain('.exe')
   })

@@ -206,6 +206,7 @@ pnpm exec electron-builder --config electron-builder.yml --mac
 - İlk paketlemede ikonlar otomatik üretilir (`pnpm icons` script’i `dist:*` komutlarına dahil).
 - Windows `.exe` üretmek için en sorunsuz yol **Windows 10/11 üzerinde** `pnpm dist:win` çalıştırmaktır.
 - Linux’tan Windows paketi almak isterseniz Wine ve ek bağımlılıklar gerekebilir; resmi yol Windows ortamıdır.
+- Windows ve macOS paketleri GitHub Actions'ta da üretilebilir: `desktop/package.json` sürümünü bir dalda yükseltin, **Actions → Desktop release (Windows + macOS)** iş akışını o dalda çalıştırın. Paketler derlenir, kurulup açılarak denenir ve aynı dala eklenir.
 - Paketlenmiş uygulama canlı API adresine (`desktop/shared/constants/api.ts`) bağlanır.
 
 ---

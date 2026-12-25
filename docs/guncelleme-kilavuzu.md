@@ -1,10 +1,11 @@
 # SIST Elle Güncelleme Kılavuzu
 
-Bu kılavuz, SIST'in **Linux (Fedora)** masaüstü uygulamasını ve **Android** uygulamasını elle güncellemek içindir.
+Bu kılavuz, SIST'in **Linux (Fedora)**, **Windows** ve **macOS** masaüstü uygulamasını ve **Android** uygulamasını elle güncellemek içindir.
 
 **Kimler elle güncellemeli?**
 - Masaüstü uygulaması güncellemeden sonra **açılmayanlar** (sürüm 2.6.1).
 - Bilgisayarında **iki ayrı uygulama** görünenler (eski "TerminalSSH" + yeni "SIST").
+- Windows'ta eski **TerminalSSH 2.0.0** kullananlar ve tüm **macOS** kullanıcıları.
 - Otomatik güncellemenin çalışmadığı herkes.
 
 **Güncel sürümler:** Masaüstü **2.7.0**, Android **0.2.2**
@@ -60,7 +61,30 @@ Eski AppImage dosyasını silebilirsin.
 
 ---
 
-## 3. Android — APK ile güncelleme
+## 3. Windows — kurulum dosyası ile
+
+1. Tarayıcıda şu adresi aç ve indir:
+   **http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.0.exe**
+2. Dosyayı çalıştır. Uygulama imzalı olmadığı için "Windows kişisel bilgisayarınızı korudu" uyarısı çıkabilir: **Ek bilgi → Yine de çalıştır** de.
+3. Kurulum sihirbazını tamamla, **SIST**'i aç ve hesabınla giriş yap.
+4. Eski **TerminalSSH** uygulaması kuruluysa **Ayarlar → Uygulamalar** bölümünden kaldır. Yalnızca o bilgisayarda kayıtlı profillerin varsa kaldırmadan önce yedekle.
+
+Sonraki sürümler uygulama açıldığında arka planda iner.
+
+---
+
+## 4. macOS (Apple Silicon: M1 ve sonrası) — DMG ile
+
+1. Tarayıcıda şu adresi aç ve indir:
+   **http://188.34.155.223/sist/releases/electron/SIST-2.7.0-arm64.dmg**
+2. SIST açıksa kapat. DMG'yi aç ve **SIST**'i **Uygulamalar** klasörüne sürükle; sorarsa **Değiştir** de.
+3. Uygulama Apple tarafından onaylı olmadığı için ilk açılışta engellenebilir: **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** de.
+
+macOS'ta güncelleme kendiliğinden kurulmaz; uygulama yeni sürümü haber verir, DMG'yi bu adımlarla kurarsın. Intel işlemcili Mac'ler için paket yok.
+
+---
+
+## 5. Android — APK ile güncelleme
 
 1. Telefonunun tarayıcısında şu adresi aç ve indir:
    **http://188.34.155.223/sist/releases/android/SIST.apk**
@@ -74,7 +98,7 @@ Uygulama zaten kuruluysa üzerine güncellenir, verilerin korunur. Kurulum "çak
 ---
 
 ## Bu sürümde neler yeni?
-- **Masaüstü 2.7.0 (Linux):** Kısayollar Ayarlar'dan değiştirilebilir. Terminale arama, tıklanabilir bağlantılar, yazı tipi ve boyut ayarları geldi; yoğun çıktı daha hızlı işlenir. SFTP'de silme, yeniden adlandırma, yeni klasör, izin değiştirme, klasör aktarımı, ilerleme çubuğu ve iptal eklendi.
+- **Masaüstü 2.7.0 (Linux, Windows, macOS):** Kısayollar Ayarlar'dan değiştirilebilir. Terminale arama, tıklanabilir bağlantılar, yazı tipi ve boyut ayarları geldi; yoğun çıktı daha hızlı işlenir. SFTP'de silme, yeniden adlandırma, yeni klasör, izin değiştirme, klasör aktarımı, ilerleme çubuğu ve iptal eklendi.
 - **Masaüstü 2.6.3 (Linux):** Giriş yapılıyken sürekli tekrarlanan profil istekleri durduruldu. Ekranda görünmeyen girdiler (ör. `sudo` parolası) artık komut geçmişine yazılmaz; ilk açılışta eski komut geçmişi bir kez temizlenir. Hesaba kayıtlı özel anahtarlar artık geçici dosyaya yazılmaz.
 - **Parolasız bağlantı:** Parolasız veya VPN içinden erişilen sunuculara `root@sunucu-adi` yazarak hızlıca bağlan (**Hızlı bağlan** alanı). Parola ve port yazman gerekmez.
 - **Mobil:** SFTP dosya yöneticisi, sunucu operasyonları (süreçler, sunucu bilgisi), özel anahtar ile giriş, terminal kısayol tuşları ve **Türkçe/İngilizce dil seçeneği**.
