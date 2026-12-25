@@ -5,8 +5,8 @@
         "releaseNotes": ""
     },
     "desktop-linux": {
-        "version": "2.6.3",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.6.3.AppImage",
+        "version": "2.7.0",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.0.AppImage",
         "releaseNotes": ""
     },
     "desktop-macos": {
