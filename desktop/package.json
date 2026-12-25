@@ -4,7 +4,7 @@
     "description": "Şirket İçi Server Terminali — Electron tabanlı SSH terminal istemcisi",
     "author": "SIST",
     "private": true,
-    "version": "2.6.3",
+    "version": "2.7.0",
     "type": "module",
     "desktopName": "SIST",
     "homepage": "https://github.com/Omer-KISAKOL/TerminalSSH",

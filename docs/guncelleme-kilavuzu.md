@@ -7,7 +7,7 @@ Bu kılavuz, SIST'in **Linux (Fedora)** masaüstü uygulamasını ve **Android**
 - Bilgisayarında **iki ayrı uygulama** görünenler (eski "TerminalSSH" + yeni "SIST").
 - Otomatik güncellemenin çalışmadığı herkes.
 
-**Güncel sürümler:** Masaüstü **2.6.3**, Android **0.2.2**
+**Güncel sürümler:** Masaüstü **2.7.0**, Android **0.2.2**
 
 ---
 
@@ -23,11 +23,11 @@ Sunucu profillerin hesabına bağlıysa bu adımı atla; giriş yapınca geri ge
 1. Terminal aç ve dosyayı indir:
    ```bash
    cd ~/Downloads
-   curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.6.3.x86_64.rpm
+   curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.0.x86_64.rpm
    ```
 2. Kur (aynı anda varsa eski SIST sürümünün üstüne yazar):
    ```bash
-   sudo dnf install ./SIST-2.6.3.x86_64.rpm
+   sudo dnf install ./SIST-2.7.0.x86_64.rpm
    ```
 3. **Eski "TerminalSSH" uygulaması** da kuruluysa kaldır (artık gerekmiyor):
    ```bash
@@ -39,7 +39,7 @@ Sunucu profillerin hesabına bağlıysa bu adımı atla; giriş yapınca geri ge
 ```bash
 rpm -q sist
 ```
-Çıktı `sist-2.6.3-…` olmalı.
+Çıktı `sist-2.7.0-…` olmalı.
 
 ### Güncelledikten sonra seni neler bekliyor?
 - Yeniden giriş istenir. Hesabına bağlı sunucular ve snippet'ler giriş yapınca gelir.
@@ -52,9 +52,9 @@ rpm -q sist
 
 ```bash
 cd ~/Downloads
-curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.6.3.AppImage
-chmod +x SIST-2.6.3.AppImage
-./SIST-2.6.3.AppImage
+curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.0.AppImage
+chmod +x SIST-2.7.0.AppImage
+./SIST-2.7.0.AppImage
 ```
 Eski AppImage dosyasını silebilirsin.
 
@@ -74,6 +74,7 @@ Uygulama zaten kuruluysa üzerine güncellenir, verilerin korunur. Kurulum "çak
 ---
 
 ## Bu sürümde neler yeni?
+- **Masaüstü 2.7.0 (Linux):** Kısayollar Ayarlar'dan değiştirilebilir. Terminale arama, tıklanabilir bağlantılar, yazı tipi ve boyut ayarları geldi; yoğun çıktı daha hızlı işlenir. SFTP'de silme, yeniden adlandırma, yeni klasör, izin değiştirme, klasör aktarımı, ilerleme çubuğu ve iptal eklendi.
 - **Masaüstü 2.6.3 (Linux):** Giriş yapılıyken sürekli tekrarlanan profil istekleri durduruldu. Ekranda görünmeyen girdiler (ör. `sudo` parolası) artık komut geçmişine yazılmaz; ilk açılışta eski komut geçmişi bir kez temizlenir. Hesaba kayıtlı özel anahtarlar artık geçici dosyaya yazılmaz.
 - **Parolasız bağlantı:** Parolasız veya VPN içinden erişilen sunuculara `root@sunucu-adi` yazarak hızlıca bağlan (**Hızlı bağlan** alanı). Parola ve port yazman gerekmez.
 - **Mobil:** SFTP dosya yöneticisi, sunucu operasyonları (süreçler, sunucu bilgisi), özel anahtar ile giriş, terminal kısayol tuşları ve **Türkçe/İngilizce dil seçeneği**.
