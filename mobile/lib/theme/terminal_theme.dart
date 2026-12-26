@@ -37,8 +37,8 @@ TerminalTheme buildTerminalTheme() {
   );
 }
 
-const greenTerminalStyle = TerminalStyle(
-  fontFamily: 'monospace',
-  fontSize: 11,
-  height: 1.1,
-);
+TerminalStyle buildTerminalStyle(int fontSize) => TerminalStyle(
+      fontFamily: 'monospace',
+      fontSize: fontSize.toDouble(),
+      height: 1.1,
+    );

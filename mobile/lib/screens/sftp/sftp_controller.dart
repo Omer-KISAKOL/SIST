@@ -82,6 +82,9 @@ class SftpController extends ChangeNotifier {
 
   bool busy = false;
   String? busyLabel;
+
+  /// Süren işlem yarıda durdurulabiliyor mu (ör. klasör silme).
+  bool busyCancellable = false;
   final ValueNotifier<SftpTransferInfo?> transfer = ValueNotifier(null);
   SftpCancelToken? _activeCancel;
 
@@ -278,13 +281,14 @@ class SftpController extends ChangeNotifier {
 
   // ---- Dosya işlemleri ----------------------------------------------------
 
-  Future<T?> _guard<T>(String label, Future<T> Function() action) async {
+  Future<T?> _guard<T>(String label, Future<T> Function() action, {bool cancellable = false}) async {
     if (operating) {
       onMessage?.call(tr('Devam eden bir işlem var, bitmesini bekleyin.'), error: true);
       return null;
     }
     busy = true;
     busyLabel = label;
+    busyCancellable = cancellable;
     _notify();
     try {
       return await action();
@@ -294,6 +298,8 @@ class SftpController extends ChangeNotifier {
     } finally {
       busy = false;
       busyLabel = null;
+      busyCancellable = false;
+      _activeCancel = null;
       _notify();
     }
   }
@@ -330,8 +336,9 @@ class SftpController extends ChangeNotifier {
 
   Future<bool> deleteEntries(List<SftpEntry> entries) async {
     final failures = <String>[];
+    final token = SftpCancelToken();
     final deleted = await _guard(tr('Siliniyor…'), () async {
-      final token = SftpCancelToken();
+      _activeCancel = token;
       var count = 0;
       for (final entry in entries) {
         try {
@@ -344,10 +351,11 @@ class SftpController extends ChangeNotifier {
         }
       }
       return count;
-    });
+    }, cancellable: true);
 
     _selected.clear();
-    if (deleted != null && deleted > 0) {
+    if (deleted != null && token.isCancelled) onMessage?.call(tr('Silme durduruldu.'), error: true);
+    if (deleted != null && deleted > 0 && !token.isCancelled) {
       onMessage?.call(
         deleted == 1 ? tr('Öğe silindi.') : tr('{count} öğe silindi.', {'count': deleted}),
         error: false,

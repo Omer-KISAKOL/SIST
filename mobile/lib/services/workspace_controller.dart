@@ -8,7 +8,10 @@ class TerminalSession {
 
   final String id;
   final ServerProfile profile;
-  final String title;
+  String title;
+
+  /// Oturum canlıysa kapatmadan önce onay istenir.
+  bool connected = false;
 }
 
 /// Masaüstündeki gibi yan yana (sekmeli) açık sunucu oturumlarını yönetir.
@@ -43,6 +46,25 @@ class WorkspaceController extends ChangeNotifier {
   void select(String id) {
     if (activeId == id) return;
     activeId = id;
+    notifyListeners();
+  }
+
+  void rename(String id, String title) {
+    final name = title.trim();
+    if (name.isEmpty) return;
+    for (final session in sessions) {
+      if (session.id == id) session.title = name;
+    }
+    notifyListeners();
+  }
+
+  /// Sekmeyi [delta] kadar sola (-) ya da sağa (+) taşır.
+  void move(String id, int delta) {
+    final from = sessions.indexWhere((session) => session.id == id);
+    if (from < 0) return;
+    final to = (from + delta).clamp(0, sessions.length - 1);
+    if (from == to) return;
+    sessions.insert(to, sessions.removeAt(from));
     notifyListeners();
   }
 

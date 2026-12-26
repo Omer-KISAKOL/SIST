@@ -1,7 +1,7 @@
 name: terminal_ssh_mobile
 description: SIST mobile client (Şirket İçi Server Terminali)
 publish_to: 'none'
-version: 0.2.2+4
+version: 0.3.0+5
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -19,6 +19,7 @@ dependencies:
   ota_update: ^7.0.0
   path_provider: ^2.1.6
   share_plus: ^12.0.2
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

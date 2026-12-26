@@ -91,6 +91,15 @@ flutter build apk --release
 
 Çıktı: `build/app/outputs/flutter-apk/app-release.apk`
 
+İmza için `android/key.properties` ve anahtar dosyası gerekir; ikisi de depoya eklenmez. Yoksa APK imzasız üretilir.
+Kurulu uygulamanın üzerine güncelleme ancak **aynı anahtarla** imzalanmış APK ile olur.
+
+`Android APK` GitHub Actions iş akışı test edip imzasız APK'yı taslak bir sürüme yükler. Sonrasında imzala:
+
+```bash
+apksigner sign --ks <anahtar.jks> --out SIST.apk SIST-<sürüm>-unsigned.apk
+```
+
 ## Mobil v1 kapsamı
 
 | Özellik | Durum |

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dartssh2/dartssh2.dart';
 
 import '../models/server_profile.dart';
+import 'paced_ssh_socket.dart';
 import 'ssh_connector.dart';
 
 class SshService {
@@ -18,19 +19,20 @@ class SshService {
     int cols = 120,
     int rows = 32,
   }) async {
-    _client = await SshConnector.connect(profile);
+    _client = await SshConnector.connect(profile, wrapSocket: PacedSshSocket.new);
     _session = await _client!.shell(
       pty: SSHPtyConfig(width: cols, height: rows),
     );
 
+    // Geçersiz bayt (ör. ikili dosyaya `cat`) akışı durdurmamalı.
     _session!.stdout
         .cast<List<int>>()
-        .transform(Utf8Decoder())
+        .transform(const Utf8Decoder(allowMalformed: true))
         .listen(onOutput);
 
     _session!.stderr
         .cast<List<int>>()
-        .transform(Utf8Decoder())
+        .transform(const Utf8Decoder(allowMalformed: true))
         .listen(onOutput);
 
     _session!.done.then((_) {
