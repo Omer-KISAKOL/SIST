@@ -1,17 +1,17 @@
 {
     "desktop-windows": {
-        "version": "2.7.0",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.0.exe",
+        "version": "2.7.1",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.1.exe",
         "releaseNotes": ""
     },
     "desktop-linux": {
-        "version": "2.7.0",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.0.AppImage",
+        "version": "2.7.1",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.1.AppImage",
         "releaseNotes": ""
     },
     "desktop-macos": {
-        "version": "2.7.0",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.0-arm64.dmg",
+        "version": "2.7.1",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.1-arm64.dmg",
         "releaseNotes": ""
     },
     "android": {

@@ -92,7 +92,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Derleme sürerken dala eklenen commit'leri de al; yoksa push reddedilir.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

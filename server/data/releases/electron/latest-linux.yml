@@ -1,12 +1,12 @@
-version: 2.7.0
+version: 2.7.1
 files:
-  - url: SIST-2.7.0.AppImage
-    sha512: d4/ejl8+pCJN4sEizw0Eg12Wx8olynSSmwjmoMugonC3FOThIuBkzxlQ8NNXB98wfuj6lZXAPx1HNsd/8WLMiw==
-    size: 128474671
-    blockMapSize: 134723
-  - url: SIST-2.7.0.x86_64.rpm
-    sha512: P8YMq00kZQW8icaWjiSZI61dOAZ5358XnkJ5EZeTEgIMG3dEPJvIcpsblGLO0ObZcuTD5fqU1xXeiNhc7WzxXA==
-    size: 90154465
-path: SIST-2.7.0.AppImage
-sha512: d4/ejl8+pCJN4sEizw0Eg12Wx8olynSSmwjmoMugonC3FOThIuBkzxlQ8NNXB98wfuj6lZXAPx1HNsd/8WLMiw==
-releaseDate: '2026-12-25T06:06:03.500Z'
+  - url: SIST-2.7.1.AppImage
+    sha512: jIAmSii+zpRSKrL6zi6eugTv6L3XVTN09Q1Cmvn6y5CZytil9P2ntkT1YDuBInHs/WvwqIhDs2VI7/GdA206Sg==
+    size: 128474725
+    blockMapSize: 134777
+  - url: SIST-2.7.1.x86_64.rpm
+    sha512: oxJS/fRAKwbvsuHsYWIJt+2FGxDsP6toZr5rHrrrSCoar8I9Oz+IbsQj6UyycbYl7hP71ZjunW6E/cx818bUXA==
+    size: 90154165
+path: SIST-2.7.1.AppImage
+sha512: jIAmSii+zpRSKrL6zi6eugTv6L3XVTN09Q1Cmvn6y5CZytil9P2ntkT1YDuBInHs/WvwqIhDs2VI7/GdA206Sg==
+releaseDate: '2026-12-26T20:23:36.601Z'
