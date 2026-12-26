@@ -8,7 +8,7 @@ Bu kılavuz, SIST'in **Linux (Fedora)**, **Windows** ve **macOS** masaüstü uyg
 - Windows'ta eski **TerminalSSH 2.0.0** kullananlar ve tüm **macOS** kullanıcıları.
 - Otomatik güncellemenin çalışmadığı herkes.
 
-**Güncel sürümler:** Masaüstü **2.7.0**, Android **0.2.2**
+**Güncel sürümler:** Masaüstü **2.7.1**, Android **0.2.2**
 
 ---
 
@@ -24,11 +24,11 @@ Sunucu profillerin hesabına bağlıysa bu adımı atla; giriş yapınca geri ge
 1. Terminal aç ve dosyayı indir:
    ```bash
    cd ~/Downloads
-   curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.0.x86_64.rpm
+   curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.1.x86_64.rpm
    ```
 2. Kur (aynı anda varsa eski SIST sürümünün üstüne yazar):
    ```bash
-   sudo dnf install ./SIST-2.7.0.x86_64.rpm
+   sudo dnf install ./SIST-2.7.1.x86_64.rpm
    ```
 3. **Eski "TerminalSSH" uygulaması** da kuruluysa kaldır (artık gerekmiyor):
    ```bash
@@ -40,7 +40,7 @@ Sunucu profillerin hesabına bağlıysa bu adımı atla; giriş yapınca geri ge
 ```bash
 rpm -q sist
 ```
-Çıktı `sist-2.7.0-…` olmalı.
+Çıktı `sist-2.7.1-…` olmalı.
 
 ### Güncelledikten sonra seni neler bekliyor?
 - Yeniden giriş istenir. Hesabına bağlı sunucular ve snippet'ler giriş yapınca gelir.
@@ -53,9 +53,9 @@ rpm -q sist
 
 ```bash
 cd ~/Downloads
-curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.0.AppImage
-chmod +x SIST-2.7.0.AppImage
-./SIST-2.7.0.AppImage
+curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.1.AppImage
+chmod +x SIST-2.7.1.AppImage
+./SIST-2.7.1.AppImage
 ```
 Eski AppImage dosyasını silebilirsin.
 
@@ -64,7 +64,7 @@ Eski AppImage dosyasını silebilirsin.
 ## 3. Windows — kurulum dosyası ile
 
 1. Tarayıcıda şu adresi aç ve indir:
-   **http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.0.exe**
+   **http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.1.exe**
 2. Dosyayı çalıştır. Uygulama imzalı olmadığı için "Windows kişisel bilgisayarınızı korudu" uyarısı çıkabilir: **Ek bilgi → Yine de çalıştır** de.
 3. Kurulum sihirbazını tamamla, **SIST**'i aç ve hesabınla giriş yap.
 4. Eski **TerminalSSH** uygulaması kuruluysa **Ayarlar → Uygulamalar** bölümünden kaldır. Yalnızca o bilgisayarda kayıtlı profillerin varsa kaldırmadan önce yedekle.
@@ -76,7 +76,7 @@ Sonraki sürümler uygulama açıldığında arka planda iner.
 ## 4. macOS (Apple Silicon: M1 ve sonrası) — DMG ile
 
 1. Tarayıcıda şu adresi aç ve indir:
-   **http://188.34.155.223/sist/releases/electron/SIST-2.7.0-arm64.dmg**
+   **http://188.34.155.223/sist/releases/electron/SIST-2.7.1-arm64.dmg**
 2. SIST açıksa kapat. DMG'yi aç ve **SIST**'i **Uygulamalar** klasörüne sürükle; sorarsa **Değiştir** de.
 3. Uygulama Apple tarafından onaylı olmadığı için ilk açılışta engellenebilir: **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** de.
 
@@ -98,6 +98,7 @@ Uygulama zaten kuruluysa üzerine güncellenir, verilerin korunur. Kurulum "çak
 ---
 
 ## Bu sürümde neler yeni?
+- **Masaüstü 2.7.1 (Linux, Windows, macOS):** Bağlı bir sekmeyi kapatırken çıkan onaya "Bir daha sorma" seçeneği eklendi. Onay, **Ayarlar → Terminal → Bağlı sekmeyi kapatırken sor** ile yeniden açılır.
 - **Masaüstü 2.7.0 (Linux, Windows, macOS):** Kısayollar Ayarlar'dan değiştirilebilir. Terminale arama, tıklanabilir bağlantılar, yazı tipi ve boyut ayarları geldi; yoğun çıktı daha hızlı işlenir. SFTP'de silme, yeniden adlandırma, yeni klasör, izin değiştirme, klasör aktarımı, ilerleme çubuğu ve iptal eklendi.
 - **Masaüstü 2.6.3 (Linux):** Giriş yapılıyken sürekli tekrarlanan profil istekleri durduruldu. Ekranda görünmeyen girdiler (ör. `sudo` parolası) artık komut geçmişine yazılmaz; ilk açılışta eski komut geçmişi bir kez temizlenir. Hesaba kayıtlı özel anahtarlar artık geçici dosyaya yazılmaz.
 - **Parolasız bağlantı:** Parolasız veya VPN içinden erişilen sunuculara `root@sunucu-adi` yazarak hızlıca bağlan (**Hızlı bağlan** alanı). Parola ve port yazman gerekmez.
