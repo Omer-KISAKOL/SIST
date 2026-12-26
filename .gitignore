@@ -24,6 +24,7 @@ release
 # APK / geçici release çıktıları (exe LFS ile server/data/releases/electron altında)
 server/data/releases/android/**
 !server/data/releases/android/.gitkeep
+!server/data/releases/android/SIST.apk
 mobile/build
 mobile/.dart_tool
 *.local

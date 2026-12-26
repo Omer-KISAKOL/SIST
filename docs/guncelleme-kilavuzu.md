@@ -8,7 +8,7 @@ Bu kılavuz, SIST'in **Linux (Fedora)**, **Windows** ve **macOS** masaüstü uyg
 - Windows'ta eski **TerminalSSH 2.0.0** kullananlar ve tüm **macOS** kullanıcıları.
 - Otomatik güncellemenin çalışmadığı herkes.
 
-**Güncel sürümler:** Masaüstü **2.7.1**, Android **0.2.2**
+**Güncel sürümler:** Masaüstü **2.7.1**, Android **0.3.0**
 
 ---
 
@@ -86,6 +86,8 @@ macOS'ta güncelleme kendiliğinden kurulmaz; uygulama yeni sürümü haber veri
 
 ## 5. Android — APK ile güncelleme
 
+> **0.2.2 veya daha eski sürüm kuruluysa:** 0.3.0 yeni bir imza anahtarı kullandığı için uygulama içindeki **Güncelle** düğmesi çalışmaz. Önce SIST'i telefondan kaldır, sonra aşağıdaki adımları izle. Hesabına kayıtlı sunucular ve snippet'ler giriş yapınca geri gelir; tema gibi telefondaki ayarlar ve uygulamanın indirdiği dosyalar silinir. Saklamak istediğin dosyaları önce başka yere taşı. Sonraki sürümler kaldırmadan güncellenir.
+
 1. Telefonunun tarayıcısında şu adresi aç ve indir:
    **http://188.34.155.223/sist/releases/android/SIST.apk**
 2. İndirme bitince dosyaya dokun.
@@ -93,11 +95,12 @@ macOS'ta güncelleme kendiliğinden kurulmaz; uygulama yeni sürümü haber veri
 4. **Güncelle** / **Yükle**'ye dokun.
 5. Uygulamayı aç; gerekirse hesabınla giriş yap.
 
-Uygulama zaten kuruluysa üzerine güncellenir, verilerin korunur. Kurulum "çakışma" veya "yüklenemedi" hatası verirse eski uygulamayı kaldırıp APK'yı yeniden kur; sonra giriş yapman yeterli.
+0.3.0 ve sonrası kuruluysa üzerine güncellenir, verilerin korunur. Kurulum "çakışma" veya "yüklenemedi" hatası verirse eski uygulamayı kaldırıp APK'yı yeniden kur; sonra giriş yapman yeterli.
 
 ---
 
 ## Bu sürümde neler yeni?
+- **Android 0.3.0:** Terminalde arama, tümünü seçme ve bağlantı açma; yazı boyutu ayarı; bağlı sekmeyi kapatırken onay; sekmeleri yeniden adlandırma ve taşıma geldi. Yoğun çıktıda ekranın donması ve bir sekme kapanınca diğer oturumların sıfırlanması düzeltildi.
 - **Masaüstü 2.7.1 (Linux, Windows, macOS):** Bağlı bir sekmeyi kapatırken çıkan onaya "Bir daha sorma" seçeneği eklendi. Onay, **Ayarlar → Terminal → Bağlı sekmeyi kapatırken sor** ile yeniden açılır.
 - **Masaüstü 2.7.0 (Linux, Windows, macOS):** Kısayollar Ayarlar'dan değiştirilebilir. Terminale arama, tıklanabilir bağlantılar, yazı tipi ve boyut ayarları geldi; yoğun çıktı daha hızlı işlenir. SFTP'de silme, yeniden adlandırma, yeni klasör, izin değiştirme, klasör aktarımı, ilerleme çubuğu ve iptal eklendi.
 - **Masaüstü 2.6.3 (Linux):** Giriş yapılıyken sürekli tekrarlanan profil istekleri durduruldu. Ekranda görünmeyen girdiler (ör. `sudo` parolası) artık komut geçmişine yazılmaz; ilk açılışta eski komut geçmişi bir kez temizlenir. Hesaba kayıtlı özel anahtarlar artık geçici dosyaya yazılmaz.

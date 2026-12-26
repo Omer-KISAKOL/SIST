@@ -108,7 +108,7 @@ Canlı sunucuda dosyalar: `server/data/releases/electron/`
 Önerilen yöntem: **API üzerinden doğrudan APK** (`ota_update` eklentisi).
 
 1. Release APK derleyin: `cd mobile && flutter build apk --release`
-2. Sunucuya kopyalayın: `server/data/releases/android/SIST.apk` (veya sürümlü dosya adı)
+2. İmzalı APK’yı depoda `server/data/releases/android/SIST.apk` üzerine yazın (Git LFS); sunucuya `git pull && git lfs pull` ile gelir
 3. `server/data/releases.json` → `android.version` ve `android.downloadUrl` güncelleyin:
 
 ```json
