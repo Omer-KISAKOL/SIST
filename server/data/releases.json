@@ -15,8 +15,8 @@
         "releaseNotes": ""
     },
     "android": {
-        "version": "0.2.2",
+        "version": "0.3.0",
         "downloadUrl": "http://188.34.155.223/sist/releases/android/SIST.apk",
-        "releaseNotes": ""
+        "releaseNotes": "Bu sürüm bir kez elle kurulmalı, \"Güncelle\" düğmesi hata verir. Önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk Hesabınızla giriş yapınca sunucularınız geri gelir."
     }
 }
