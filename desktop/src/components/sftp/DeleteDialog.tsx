@@ -1,10 +1,10 @@
 import type { FileEntry } from '@shared/contracts/sftp'
 
 import { Button } from '@/components/ui/Button'
+import { DialogFrame } from '@/components/ui/DialogFrame'
 import { useLocale } from '@/hooks/useLocale'
 import type { FilePaneSide } from '@/lib/file-selection'
 
-import { DialogFrame } from './DialogFrame'
 import { NameList } from './NameList'
 
 type DeleteDialogProps = {

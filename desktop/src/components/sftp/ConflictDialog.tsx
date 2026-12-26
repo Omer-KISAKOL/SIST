@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/Button'
+import { DialogFrame } from '@/components/ui/DialogFrame'
 import { useLocale } from '@/hooks/useLocale'
 
-import { DialogFrame } from './DialogFrame'
 import { NameList } from './NameList'
 
 export type ConflictChoice = 'overwrite' | 'skip'

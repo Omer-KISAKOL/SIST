@@ -113,6 +113,21 @@ export function TerminalSettingsSection() {
         </span>
       </label>
 
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]"
+          checked={settings.confirmClose}
+          onChange={(event) => updateTerminalSettings({ confirmClose: event.target.checked })}
+        />
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-medium text-text">
+            {t('terminalSettings.confirmClose')}
+          </span>
+          <span className="text-xs text-text-muted">{t('terminalSettings.confirmCloseHelp')}</span>
+        </span>
+      </label>
+
       <Button
         variant="ghost"
         className="self-start"

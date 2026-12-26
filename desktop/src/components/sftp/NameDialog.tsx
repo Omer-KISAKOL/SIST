@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { findEntryNameProblem } from '@shared/validation/entry-name'
 
 import { Button } from '@/components/ui/Button'
+import { DialogFrame } from '@/components/ui/DialogFrame'
 import { useLocale } from '@/hooks/useLocale'
-
-import { DialogFrame } from './DialogFrame'
 
 type NameDialogProps = {
   title: string
