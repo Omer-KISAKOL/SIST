@@ -90,7 +90,9 @@ class WorkspaceScreen extends StatelessWidget {
                     children: [
                       for (final session in sessions)
                         TerminalPanel(
-                          key: ValueKey(session.id),
+                          // IndexedStack çocuklarını anahtarsız sardığı için yerel anahtar, sıra
+                          // değişince ya da soldaki sekme kapanınca oturumu sıfırlardı.
+                          key: GlobalObjectKey(session),
                           profile: session.profile,
                           snippetService: snippetService,
                           onConnectionChanged: (connected) => session.connected = connected,
