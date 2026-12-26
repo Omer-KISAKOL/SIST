@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:xterm/xterm.dart';
 
 import '../i18n/i18n.dart';
@@ -8,10 +10,14 @@ import '../services/command_queue.dart';
 import '../services/snippet_service.dart';
 import '../services/ssh_connector.dart';
 import '../services/ssh_service.dart';
+import '../services/terminal_search.dart';
+import '../services/terminal_settings.dart';
+import '../services/terminal_text.dart';
 import '../theme/app_theme.dart';
 import '../theme/terminal_theme.dart';
 import '../widgets/snippet_panel.dart';
 import '../widgets/terminal_keys_bar.dart';
+import '../widgets/terminal_search_bar.dart';
 
 /// Tek bir SSH oturumunun terminal içeriği. Sekme çubuğunu çalışma alanı çizer;
 /// bu widget sekme gizlendiğinde de bağlı kalır (IndexedStack içinde).
@@ -20,12 +26,16 @@ class TerminalPanel extends StatefulWidget {
     super.key,
     required this.profile,
     this.snippetService,
+    this.onConnectionChanged,
     this.onOpenFiles,
     this.onOpenServerOps,
   });
 
   final ServerProfile profile;
   final SnippetService? snippetService;
+
+  /// Oturum bağlandığında ya da koptuğunda çağrılır.
+  final void Function(bool connected)? onConnectionChanged;
 
   /// SFTP dosya yöneticisini açar.
   final void Function(ServerProfile profile)? onOpenFiles;
@@ -38,15 +48,27 @@ class TerminalPanel extends StatefulWidget {
 }
 
 class _TerminalPanelState extends State<TerminalPanel> {
-  final _terminal = Terminal(maxLines: 10000);
+  final _terminal = Terminal(maxLines: TerminalSettingsController.instance.value.scrollback);
   final _terminalController = TerminalController();
   final _terminalFocus = FocusNode();
+  final _terminalScroll = ScrollController();
+  final _terminalViewKey = GlobalKey<TerminalViewState>();
+  late final _search = TerminalSearch(
+    terminal: _terminal,
+    controller: _terminalController,
+    reveal: _revealLine,
+    color: () => AppColors.green.withValues(alpha: 0.3),
+    activeColor: () => Colors.orange.withValues(alpha: 0.6),
+  );
   SshService _sshService = SshService();
   late final CommandQueue _queue;
   bool _connecting = true;
   bool _disconnected = false;
   bool _snippetPanelOpen = false;
   bool _ctrlActive = false;
+  bool _searchOpen = false;
+  Offset? _tapOrigin;
+  Duration _tapStart = Duration.zero;
   String? _error;
   bool _passwordMayHelp = false;
   late ServerProfile _profile = widget.profile;
@@ -78,6 +100,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
         onDone: () {
           if (!mounted) return;
           _queue.cancel();
+          widget.onConnectionChanged?.call(false);
           setState(() => _disconnected = true);
         },
         cols: _terminal.viewWidth,
@@ -93,7 +116,10 @@ class _TerminalPanelState extends State<TerminalPanel> {
 
       _terminal.onOutput = _onTerminalOutput;
 
-      if (mounted) setState(() => _connecting = false);
+      if (mounted) {
+        widget.onConnectionChanged?.call(true);
+        setState(() => _connecting = false);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -119,6 +145,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
   }
 
   Future<void> _reconnect() async {
+    widget.onConnectionChanged?.call(false);
     await _sshService.disconnect();
     _sshService = SshService();
     _queue.cancel();
@@ -165,6 +192,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
 
   Future<void> _disconnect() async {
     _queue.cancel();
+    widget.onConnectionChanged?.call(false);
     await _sshService.disconnect();
     if (mounted) setState(() => _disconnected = true);
   }
@@ -244,6 +272,110 @@ class _TerminalPanelState extends State<TerminalPanel> {
     _queue.handleInput('\u000c');
   }
 
+  void _selectAll() {
+    final lines = _terminal.buffer.lines;
+    // İmlecin altındaki boş satırlar seçime katılmaz.
+    var last = lines.length - 1;
+    while (last > 0 && lines[last].getTrimmedLength() == 0) {
+      last -= 1;
+    }
+    _terminalController.setSelection(
+      lines[0].createAnchor(0),
+      lines[last].createAnchor(lines[last].getTrimmedLength()),
+      mode: SelectionMode.line,
+    );
+  }
+
+  void _toggleSearch() {
+    if (_searchOpen) _search.clear();
+    setState(() => _searchOpen = !_searchOpen);
+  }
+
+  void _revealLine(int line) {
+    // Klavye açılıp alan daraldıysa konum yeni ölçülerle hesaplanır.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final view = _terminalViewKey.currentState;
+      if (!mounted || view == null || !_terminalScroll.hasClients) return;
+      final position = _terminalScroll.position;
+      final lineHeight = view.renderTerminal.lineHeight;
+      final top = line * lineHeight;
+      if (top >= position.pixels && top + lineHeight <= position.pixels + position.viewportDimension) return;
+      _terminalScroll.jumpTo(
+        (top - position.viewportDimension / 2).clamp(0.0, position.maxScrollExtent),
+      );
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  // xterm 4.0.0 `onTapUp` geri çağrısını hiç tetiklemediği için dokunma ham olaylardan algılanır.
+  void _onPointerDown(PointerDownEvent event) {
+    final selecting = _terminalController.selection != null;
+    _tapOrigin = selecting || _tapOrigin != null ? null : event.position;
+    _tapStart = event.timeStamp;
+  }
+
+  void _onPointerUp(PointerUpEvent event) {
+    final origin = _tapOrigin;
+    _tapOrigin = null;
+    if (origin == null) return;
+    if ((event.position - origin).distance > kTouchSlop) return;
+    if (event.timeStamp - _tapStart > const Duration(milliseconds: 300)) return;
+    // Fareyi kendisi yöneten uygulamalarda (htop, vim) dokunma uygulamaya aittir.
+    if (_terminal.mouseMode != MouseMode.none) return;
+
+    final view = _terminalViewKey.currentState;
+    if (view == null) return;
+    final render = view.renderTerminal;
+    final link = linkAt(_terminal.buffer, render.getCellOffset(render.globalToLocal(event.position)));
+    if (link != null) _showLinkSheet(link);
+  }
+
+  Future<void> _showLinkSheet(String link) async {
+    _terminalFocus.unfocus();
+    final open = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AppColors.card,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(link, maxLines: 4, overflow: TextOverflow.ellipsis),
+            ),
+            ListTile(
+              leading: const Icon(Icons.open_in_new),
+              title: Text(tr('Bağlantıyı aç')),
+              onTap: () => Navigator.pop(context, true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy),
+              title: Text(tr('Bağlantıyı kopyala')),
+              onTap: () => Navigator.pop(context, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (open == null || !mounted) return;
+
+    if (!open) {
+      await Clipboard.setData(ClipboardData(text: link));
+      if (mounted) _toast(tr('Kopyalandı.'));
+      return;
+    }
+
+    var launched = false;
+    try {
+      launched = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // Bağlantıyı açacak uygulama yok.
+    }
+    if (!launched && mounted) _toast(tr('Bağlantı açılamadı.'));
+  }
+
   void _toast(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -255,6 +387,8 @@ class _TerminalPanelState extends State<TerminalPanel> {
     _queue.dispose();
     _terminalFocus.removeListener(_onTerminalFocusChanged);
     _terminalFocus.dispose();
+    _search.dispose();
+    _terminalScroll.dispose();
     _terminalController.dispose();
     _sshService.disconnect();
     super.dispose();
@@ -286,15 +420,29 @@ class _TerminalPanelState extends State<TerminalPanel> {
                           children: [
                             if (_disconnected)
                               _DisconnectedBanner(onReconnect: _reconnect),
+                            if (_searchOpen) TerminalSearchBar(search: _search, onClose: _toggleSearch),
                             Expanded(
-                              child: TerminalView(
-                                _terminal,
-                                controller: _terminalController,
-                                focusNode: _terminalFocus,
-                                autofocus: false,
-                                theme: buildTerminalTheme(),
-                                textStyle: greenTerminalStyle,
-                                backgroundOpacity: 1,
+                              child: ClipRect(
+                                child: Listener(
+                                  onPointerDown: _onPointerDown,
+                                  onPointerUp: _onPointerUp,
+                                  onPointerCancel: (_) => _tapOrigin = null,
+                                  child: ListenableBuilder(
+                                    listenable: TerminalSettingsController.instance,
+                                    builder: (context, _) => TerminalView(
+                                      _terminal,
+                                      key: _terminalViewKey,
+                                      controller: _terminalController,
+                                      scrollController: _terminalScroll,
+                                      focusNode: _terminalFocus,
+                                      autofocus: false,
+                                      theme: buildTerminalTheme(),
+                                      textStyle:
+                                          buildTerminalStyle(TerminalSettingsController.instance.value.fontSize),
+                                      backgroundOpacity: 1,
+                              ),
+                            ),
+                                ),
                               ),
                             ),
                           ],
@@ -325,6 +473,9 @@ class _TerminalPanelState extends State<TerminalPanel> {
               onOpenServerOps: widget.onOpenServerOps == null
                   ? null
                   : () => widget.onOpenServerOps!(_profile, _runCommand),
+              searchOpen: _searchOpen,
+              onSearch: _toggleSearch,
+              onSelectAll: _selectAll,
               onCopy: _copy,
               onPaste: _paste,
               onClear: _clear,
@@ -399,6 +550,9 @@ class _DisconnectedBanner extends StatelessWidget {
 class _TerminalToolbar extends StatelessWidget {
   const _TerminalToolbar({
     required this.snippetsOpen,
+    required this.searchOpen,
+    required this.onSearch,
+    required this.onSelectAll,
     required this.onCopy,
     required this.onPaste,
     required this.onClear,
@@ -410,6 +564,9 @@ class _TerminalToolbar extends StatelessWidget {
   });
 
   final bool snippetsOpen;
+  final bool searchOpen;
+  final VoidCallback onSearch;
+  final VoidCallback onSelectAll;
   final VoidCallback? onOpenSnippets;
   final VoidCallback? onOpenFiles;
   final VoidCallback? onOpenServerOps;
@@ -439,9 +596,21 @@ class _TerminalToolbar extends StatelessWidget {
             _ToolButton(icon: Icons.folder_outlined, label: tr('Dosyalar'), onTap: onOpenFiles!),
           if (onOpenServerOps != null)
             _ToolButton(icon: Icons.monitor_heart_outlined, label: tr('Sunucu'), onTap: onOpenServerOps!),
+          _ToolButton(icon: Icons.search, label: tr('Ara'), active: searchOpen, onTap: onSearch),
+          _ToolButton(icon: Icons.select_all, label: tr('Tümünü seç'), onTap: onSelectAll),
           _ToolButton(icon: Icons.copy, label: tr('Kopyala'), onTap: onCopy),
           _ToolButton(icon: Icons.paste, label: tr('Yapıştır'), onTap: onPaste),
           _ToolButton(icon: Icons.cleaning_services_outlined, label: tr('Temizle'), onTap: onClear),
+          _ToolButton(
+            icon: Icons.text_decrease,
+            label: tr('Yazıyı küçült'),
+            onTap: () => TerminalSettingsController.instance.changeFontSize(-1),
+          ),
+          _ToolButton(
+            icon: Icons.text_increase,
+            label: tr('Yazıyı büyüt'),
+            onTap: () => TerminalSettingsController.instance.changeFontSize(1),
+          ),
           _ToolButton(icon: Icons.refresh, label: tr('Yeniden bağlan'), onTap: onReconnect),
           if (onDisconnect != null)
             _ToolButton(icon: Icons.link_off, label: tr('Bağlantıyı kes'), onTap: onDisconnect!, danger: true),

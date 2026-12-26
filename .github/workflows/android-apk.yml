@@ -1,0 +1,52 @@
+# Android APK'sını test edip derler. İmza anahtarı depoda ve CI'da bulunmaz:
+# imzasız APK taslak (yalnızca depo yazarlarının gördüğü) bir sürüme yüklenir,
+# apksigner ile ayrıca imzalanır.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Flutter
+        working-directory: ${{ runner.temp }}
+        run: |
+          git clone --quiet --depth 1 -b 3.47.4 https://github.com/flutter/flutter.git
+          echo "$PWD/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build apk --release
+      - name: Upload unsigned APK to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/SIST-$version-unsigned.apk"
+          gh release create "mobile-$version-run$GITHUB_RUN_NUMBER" --draft \
+            --title "SIST Android $version (imzasız, taslak)" \
+            --notes "Commit $GITHUB_SHA. Dağıtmadan önce imzalanmalı." \
+            "$RUNNER_TEMP/SIST-$version-unsigned.apk"

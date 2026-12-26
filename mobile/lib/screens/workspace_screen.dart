@@ -6,6 +6,8 @@ import '../services/workspace_controller.dart';
 import '../theme/app_theme.dart';
 import '../models/server_profile.dart';
 import 'server_ops/server_ops_screen.dart';
+import '../widgets/close_tab_dialog.dart';
+import 'sftp/sftp_dialogs.dart';
 import 'sftp/sftp_screen.dart';
 import 'terminal_screen.dart';
 
@@ -88,9 +90,12 @@ class WorkspaceScreen extends StatelessWidget {
                     children: [
                       for (final session in sessions)
                         TerminalPanel(
-                          key: ValueKey(session.id),
+                          // IndexedStack çocuklarını anahtarsız sardığı için yerel anahtar, sıra
+                          // değişince ya da soldaki sekme kapanınca oturumu sıfırlardı.
+                          key: GlobalObjectKey(session),
                           profile: session.profile,
                           snippetService: snippetService,
+                          onConnectionChanged: (connected) => session.connected = connected,
                           onOpenFiles: (profile) => _openFiles(context, profile),
                           onOpenServerOps: (profile, run) => _openServerOps(context, profile, run),
                         ),
@@ -112,6 +117,60 @@ class _TabBar extends StatelessWidget {
   final WorkspaceController workspace;
   final VoidCallback onAdd;
 
+  Future<void> _close(BuildContext context, TerminalSession session) async {
+    if (session.connected && !await confirmCloseTab(context, session.title)) return;
+    workspace.close(session.id);
+  }
+
+  Future<void> _showMenu(BuildContext context, TerminalSession session) async {
+    final index = workspace.sessions.indexOf(session);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.card,
+      showDragHandle: true,
+      builder: (context) {
+        Widget item(String value, IconData icon, String label, {bool danger = false}) => ListTile(
+              leading: Icon(icon, color: danger ? AppColors.danger : AppColors.textMuted),
+              title: Text(label, style: TextStyle(color: danger ? AppColors.danger : AppColors.text)),
+              onTap: () => Navigator.pop(context, value),
+            );
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                item('rename', Icons.drive_file_rename_outline, tr('Sekmeyi yeniden adlandır')),
+                if (index > 0) item('left', Icons.arrow_back, tr('Sola taşı')),
+                if (index < workspace.sessions.length - 1) item('right', Icons.arrow_forward, tr('Sağa taşı')),
+                item('close', Icons.close, tr('Sekmeyi kapat'), danger: true),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!context.mounted) return;
+
+    switch (action) {
+      case 'rename':
+        final name = await promptSftpText(
+          context,
+          title: tr('Sekmeyi yeniden adlandır'),
+          label: tr('Sekme adı'),
+          initial: session.title,
+          confirmLabel: tr('Kaydet'),
+        );
+        if (name != null) workspace.rename(session.id, name);
+      case 'left':
+        workspace.move(session.id, -1);
+      case 'right':
+        workspace.move(session.id, 1);
+      case 'close':
+        await _close(context, session);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -129,7 +188,8 @@ class _TabBar extends StatelessWidget {
                       title: session.title,
                       active: session.id == workspace.activeId,
                       onTap: () => workspace.select(session.id),
-                      onClose: () => workspace.close(session.id),
+                      onLongPress: () => _showMenu(context, session),
+                      onClose: () => _close(context, session),
                     ),
                 ],
               ),
@@ -151,12 +211,14 @@ class _Tab extends StatelessWidget {
     required this.title,
     required this.active,
     required this.onTap,
+    required this.onLongPress,
     required this.onClose,
   });
 
   final String title;
   final bool active;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   final VoidCallback onClose;
 
   @override
@@ -168,6 +230,7 @@ class _Tab extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: BorderRadius.circular(10),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 180),

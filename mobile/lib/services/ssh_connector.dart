@@ -79,7 +79,11 @@ class SshConnector {
 
   static HostVerifyPrompt? hostVerifyPrompt;
 
-  static Future<SSHClient> connect(ServerProfile profile) async {
+  /// [wrapSocket] ile soket araya girilerek sarılabilir (ör. akış denetimi).
+  static Future<SSHClient> connect(
+    ServerProfile profile, {
+    SSHSocket Function(SSHSocket socket)? wrapSocket,
+  }) async {
     final isKey = profile.authType == 'privateKey';
     List<SSHKeyPair>? identities;
 
@@ -112,7 +116,7 @@ class SshConnector {
     String? rejectReason;
 
     final client = SSHClient(
-      socket,
+      wrapSocket?.call(socket) ?? socket,
       username: profile.username,
       identities: identities,
       onPasswordRequest: isKey || passwordless ? null : () => profile.password ?? '',

@@ -263,6 +263,25 @@ class _SftpScreenState extends State<SftpScreen> {
     }
   }
 
+  /// Geri tuşu önce seçimi kapatır; süren aktarım varsa çıkmadan önce sorar.
+  Future<void> _onBack() async {
+    if (_c.inSelectionMode && !_c.operating) {
+      _c.clearSelection();
+      return;
+    }
+    if (_c.operating) {
+      final leave = await confirmSftp(
+        context,
+        title: tr('Aktarım sürüyor'),
+        message: tr('Çıkarsanız devam eden işlem yarıda kesilir.'),
+        confirmLabel: tr('Çık'),
+        destructive: true,
+      );
+      if (!leave || !mounted) return;
+    }
+    Navigator.of(context).pop();
+  }
+
   // ---- Arayüz -------------------------------------------------------------
 
   PreferredSizeWidget _buildAppBar() {
@@ -466,9 +485,11 @@ class _SftpScreenState extends State<SftpScreen> {
         if (_c.busyLabel != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(_c.busyLabel!, style: Theme.of(context).textTheme.bodySmall),
+            child: Row(
+              children: [
+                Expanded(child: Text(_c.busyLabel!, style: Theme.of(context).textTheme.bodySmall)),
+                if (_c.busyCancellable) TextButton(onPressed: _c.cancelTransfer, child: Text(tr('İptal'))),
+              ],
             ),
           ),
         if (_c.listError != null && entries.isNotEmpty)
@@ -510,9 +531,9 @@ class _SftpScreenState extends State<SftpScreen> {
       listenable: _c,
       builder: (context, child) {
         return PopScope(
-          canPop: !_c.inSelectionMode,
+          canPop: false,
           onPopInvokedWithResult: (didPop, result) {
-            if (!didPop) _c.clearSelection();
+            if (!didPop) _onBack();
           },
           child: Scaffold(
             appBar: _buildAppBar(),

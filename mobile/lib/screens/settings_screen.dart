@@ -9,6 +9,7 @@ import '../theme/appearance_themes.dart';
 import '../theme/app_theme.dart';
 import 'server_ops/server_ops_features_settings_section.dart';
 import 'settings_pages.dart';
+import 'terminal_settings_page.dart';
 
 /// Masaüstündeki ayarlar penceresindeki bölümlerin menü olarak karşılığı.
 class SettingsScreen extends StatelessWidget {
@@ -44,6 +45,12 @@ class SettingsScreen extends StatelessWidget {
               title: tr('Temalar'),
               subtitle: ThemeController.instance.theme.name,
               onTap: () => _open(context, const ThemesSettingsPage()),
+            ),
+            SettingsTile(
+              icon: Icons.terminal,
+              title: tr('Terminal'),
+              subtitle: tr('Yazı boyutu, geçmiş ve kapatma onayı'),
+              onTap: () => _open(context, const TerminalSettingsPage()),
             ),
             SettingsTile(
               icon: Icons.swap_vert,
