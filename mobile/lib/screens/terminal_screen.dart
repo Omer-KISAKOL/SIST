@@ -422,24 +422,26 @@ class _TerminalPanelState extends State<TerminalPanel> {
                               _DisconnectedBanner(onReconnect: _reconnect),
                             if (_searchOpen) TerminalSearchBar(search: _search, onClose: _toggleSearch),
                             Expanded(
-                              child: Listener(
-                                onPointerDown: _onPointerDown,
-                                onPointerUp: _onPointerUp,
-                                onPointerCancel: (_) => _tapOrigin = null,
-                                child: ListenableBuilder(
-                                  listenable: TerminalSettingsController.instance,
-                                  builder: (context, _) => TerminalView(
-                                    _terminal,
-                                    key: _terminalViewKey,
-                                    controller: _terminalController,
-                                    scrollController: _terminalScroll,
-                                    focusNode: _terminalFocus,
-                                    autofocus: false,
-                                    theme: buildTerminalTheme(),
-                                    textStyle:
-                                        buildTerminalStyle(TerminalSettingsController.instance.value.fontSize),
-                                    backgroundOpacity: 1,
-                                  ),
+                              child: ClipRect(
+                                child: Listener(
+                                  onPointerDown: _onPointerDown,
+                                  onPointerUp: _onPointerUp,
+                                  onPointerCancel: (_) => _tapOrigin = null,
+                                  child: ListenableBuilder(
+                                    listenable: TerminalSettingsController.instance,
+                                    builder: (context, _) => TerminalView(
+                                      _terminal,
+                                      key: _terminalViewKey,
+                                      controller: _terminalController,
+                                      scrollController: _terminalScroll,
+                                      focusNode: _terminalFocus,
+                                      autofocus: false,
+                                      theme: buildTerminalTheme(),
+                                      textStyle:
+                                          buildTerminalStyle(TerminalSettingsController.instance.value.fontSize),
+                                      backgroundOpacity: 1,
+                              ),
+                            ),
                                 ),
                               ),
                             ),

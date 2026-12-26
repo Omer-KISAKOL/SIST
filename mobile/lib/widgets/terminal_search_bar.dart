@@ -16,9 +16,18 @@ class TerminalSearchBar extends StatefulWidget {
 
 class _TerminalSearchBarState extends State<TerminalSearchBar> {
   late final _text = TextEditingController(text: widget.search.query);
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // `autofocus` odağı terminalden almaz; yazılanlar kabuğa giderdi.
+    _focus.requestFocus();
+  }
 
   @override
   void dispose() {
+    _focus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -39,7 +48,7 @@ class _TerminalSearchBarState extends State<TerminalSearchBar> {
               Expanded(
                 child: TextField(
                   controller: _text,
-                  autofocus: true,
+                  focusNode: _focus,
                   autocorrect: false,
                   enableSuggestions: false,
                   textInputAction: TextInputAction.search,
