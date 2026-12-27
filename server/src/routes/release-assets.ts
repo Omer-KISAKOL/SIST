@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from 'node:fs'
+import { createReadStream, existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,6 +38,14 @@ function sendAsset(
 
   if (!existsSync(filePath)) {
     return reply.code(404).send({ error: 'not_found' })
+  }
+
+  // Tür belirtilmezse bazı telefonlar APK'yı zip olarak kaydediyor ve kurulamıyor.
+  if (fileName.toLowerCase().endsWith('.apk')) {
+    reply
+      .type('application/vnd.android.package-archive')
+      .header('Content-Disposition', `attachment; filename="${fileName}"`)
+      .header('Content-Length', statSync(filePath).size)
   }
 
   const stream = createReadStream(filePath)
