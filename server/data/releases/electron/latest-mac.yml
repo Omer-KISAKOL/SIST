@@ -1,11 +1,11 @@
-version: 2.7.1
+version: 2.7.2
 files:
-  - url: SIST-2.7.1-arm64-mac.zip
-    sha512: gpezoEUVUrhGsgflbm/8KGFnACLwLjYDoomxC2324hIxSbcGiorRwOCAtfRjiMrx8naBrECn4wIAr0vpCgiN6A==
-    size: 130003231
-  - url: SIST-2.7.1-arm64.dmg
-    sha512: o+i7lrDMaIQe8NYWnu87iOcyKdpU2IrB1s2T2lvpXsUXVTapCo/MEV5VKOG0BRBiOg/C7lpB1u1IGQWnAY4cdA==
-    size: 129845541
-path: SIST-2.7.1-arm64-mac.zip
-sha512: gpezoEUVUrhGsgflbm/8KGFnACLwLjYDoomxC2324hIxSbcGiorRwOCAtfRjiMrx8naBrECn4wIAr0vpCgiN6A==
-releaseDate: '2026-12-26T20:42:18.669Z'
+  - url: SIST-2.7.2-arm64-mac.zip
+    sha512: c2PxVaQyPE4+RM8fmY9dpSxneEhS3J3l4Mz1jql58QFwkY/Kb/fcWULMesRi4mmGo2iazTN2wLem5wOxVMdbyg==
+    size: 132293736
+  - url: SIST-2.7.2-arm64.dmg
+    sha512: mrc9DcCl2EcSsT5ol+iReDKqMj7Nx3Ku5uua3Uf48ceyfSTqpvENwRrzo1TjsO2LGX7rEG23WusiUFVlA4BnLw==
+    size: 132148396
+path: SIST-2.7.2-arm64-mac.zip
+sha512: c2PxVaQyPE4+RM8fmY9dpSxneEhS3J3l4Mz1jql58QFwkY/Kb/fcWULMesRi4mmGo2iazTN2wLem5wOxVMdbyg==
+releaseDate: '2026-12-28T07:05:54.712Z'
