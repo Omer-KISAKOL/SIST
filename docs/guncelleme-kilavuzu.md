@@ -8,7 +8,7 @@ Bu kılavuz, SIST'in **Linux (Fedora)**, **Windows** ve **macOS** masaüstü uyg
 - Windows'ta eski **TerminalSSH 2.0.0** kullananlar ve tüm **macOS** kullanıcıları.
 - Otomatik güncellemenin çalışmadığı herkes.
 
-**Güncel sürümler:** Masaüstü **2.7.1**, Android **0.3.0**
+**Güncel sürümler:** Masaüstü **2.7.2**, Android **0.3.1**
 
 ---
 
@@ -24,11 +24,11 @@ Sunucu profillerin hesabına bağlıysa bu adımı atla; giriş yapınca geri ge
 1. Terminal aç ve dosyayı indir:
    ```bash
    cd ~/Downloads
-   curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.1.x86_64.rpm
+   curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.2.x86_64.rpm
    ```
 2. Kur (aynı anda varsa eski SIST sürümünün üstüne yazar):
    ```bash
-   sudo dnf install ./SIST-2.7.1.x86_64.rpm
+   sudo dnf install ./SIST-2.7.2.x86_64.rpm
    ```
 3. **Eski "TerminalSSH" uygulaması** da kuruluysa kaldır (artık gerekmiyor):
    ```bash
@@ -40,7 +40,7 @@ Sunucu profillerin hesabına bağlıysa bu adımı atla; giriş yapınca geri ge
 ```bash
 rpm -q sist
 ```
-Çıktı `sist-2.7.1-…` olmalı.
+Çıktı `sist-2.7.2-…` olmalı.
 
 ### Güncelledikten sonra seni neler bekliyor?
 - Yeniden giriş istenir. Hesabına bağlı sunucular ve snippet'ler giriş yapınca gelir.
@@ -53,9 +53,9 @@ rpm -q sist
 
 ```bash
 cd ~/Downloads
-curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.1.AppImage
-chmod +x SIST-2.7.1.AppImage
-./SIST-2.7.1.AppImage
+curl -LO http://188.34.155.223/sist/releases/electron/SIST-2.7.2.AppImage
+chmod +x SIST-2.7.2.AppImage
+./SIST-2.7.2.AppImage
 ```
 Eski AppImage dosyasını silebilirsin.
 
@@ -64,7 +64,7 @@ Eski AppImage dosyasını silebilirsin.
 ## 3. Windows — kurulum dosyası ile
 
 1. Tarayıcıda şu adresi aç ve indir:
-   **http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.1.exe**
+   **http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.2.exe**
 2. Dosyayı çalıştır. Uygulama imzalı olmadığı için "Windows kişisel bilgisayarınızı korudu" uyarısı çıkabilir: **Ek bilgi → Yine de çalıştır** de.
 3. Kurulum sihirbazını tamamla, **SIST**'i aç ve hesabınla giriş yap.
 4. Eski **TerminalSSH** uygulaması kuruluysa **Ayarlar → Uygulamalar** bölümünden kaldır. Yalnızca o bilgisayarda kayıtlı profillerin varsa kaldırmadan önce yedekle.
@@ -76,7 +76,7 @@ Sonraki sürümler uygulama açıldığında arka planda iner.
 ## 4. macOS (Apple Silicon: M1 ve sonrası) — DMG ile
 
 1. Tarayıcıda şu adresi aç ve indir:
-   **http://188.34.155.223/sist/releases/electron/SIST-2.7.1-arm64.dmg**
+   **http://188.34.155.223/sist/releases/electron/SIST-2.7.2-arm64.dmg**
 2. SIST açıksa kapat. DMG'yi aç ve **SIST**'i **Uygulamalar** klasörüne sürükle; sorarsa **Değiştir** de.
 3. Uygulama Apple tarafından onaylı olmadığı için ilk açılışta engellenebilir: **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** de.
 
@@ -100,6 +100,8 @@ macOS'ta güncelleme kendiliğinden kurulmaz; uygulama yeni sürümü haber veri
 ---
 
 ## Bu sürümde neler yeni?
+- **Masaüstü 2.7.2 (Linux, Windows, macOS):** 22 yazı tipi artık uygulamayla birlikte geliyor; **Ayarlar → Terminal** altından seçtiğin yazı tipi açık terminallere hemen uygulanır. Bilgisayarda yüklü olmayan bir ad yazarsan uyarı çıkar.
+- **Android 0.3.1:** **Ayarlar → Terminal** altına yazı tipi seçimi ve aynı 22 yazı tipi eklendi.
 - **Android 0.3.0:** Terminalde arama, tümünü seçme ve bağlantı açma; yazı boyutu ayarı; bağlı sekmeyi kapatırken onay; sekmeleri yeniden adlandırma ve taşıma geldi. Yoğun çıktıda ekranın donması ve bir sekme kapanınca diğer oturumların sıfırlanması düzeltildi.
 - **Masaüstü 2.7.1 (Linux, Windows, macOS):** Bağlı bir sekmeyi kapatırken çıkan onaya "Bir daha sorma" seçeneği eklendi. Onay, **Ayarlar → Terminal → Bağlı sekmeyi kapatırken sor** ile yeniden açılır.
 - **Masaüstü 2.7.0 (Linux, Windows, macOS):** Kısayollar Ayarlar'dan değiştirilebilir. Terminale arama, tıklanabilir bağlantılar, yazı tipi ve boyut ayarları geldi; yoğun çıktı daha hızlı işlenir. SFTP'de silme, yeniden adlandırma, yeni klasör, izin değiştirme, klasör aktarımı, ilerleme çubuğu ve iptal eklendi.
