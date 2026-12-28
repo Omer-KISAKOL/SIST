@@ -1,22 +1,22 @@
 {
     "desktop-windows": {
-        "version": "2.7.1",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.1.exe",
+        "version": "2.7.2",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.2.exe",
         "releaseNotes": ""
     },
     "desktop-linux": {
-        "version": "2.7.1",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.1.AppImage",
+        "version": "2.7.2",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.2.AppImage",
         "releaseNotes": ""
     },
     "desktop-macos": {
-        "version": "2.7.1",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.1-arm64.dmg",
+        "version": "2.7.2",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.2-arm64.dmg",
         "releaseNotes": ""
     },
     "android": {
-        "version": "0.3.0",
+        "version": "0.3.1",
         "downloadUrl": "http://188.34.155.223/sist/releases/android/SIST.apk",
-        "releaseNotes": "Bu sürüm bir kez elle kurulmalı, \"Güncelle\" düğmesi hata verir. Önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk Hesabınızla giriş yapınca sunucularınız geri gelir."
+        "releaseNotes": "Terminale 22 yazı tipi eklendi: Ayarlar > Terminal. 0.2.2 veya daha eski sürüm kullanıyorsanız \"Güncelle\" düğmesi hata verir: önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk"
     }
 }
