@@ -9,6 +9,7 @@ import { useAppearanceTheme } from '@/hooks/useAppearanceTheme'
 import { debounce } from '@/lib/debounce'
 import { isMacPlatform } from '@/lib/shortcuts'
 import { isFullScreenTerminal } from '@/lib/terminal-mouse'
+import { loadTerminalFont } from '@/lib/terminal-fonts'
 import { buildFontFamily, terminalSettingsStore } from '@/lib/terminal-settings'
 
 const SEARCH_OPTIONS: ISearchOptions = {
@@ -113,7 +114,8 @@ export function useTerminal({
       cursorBlink: true,
       // Arama eşleşmelerini vurgulayan eklentinin kullandığı API için gerekli.
       allowProposedApi: true,
-      fontFamily: buildFontFamily(initialSettings.fontFamily),
+      // Seçili yazı tipi, dosyası yüklenince aşağıdaki efektte atanır.
+      fontFamily: buildFontFamily(''),
       fontSize: initialSettings.fontSize,
       lineHeight: 1.2,
       letterSpacing: 0,
@@ -421,11 +423,28 @@ export function useTerminal({
       return
     }
 
-    terminal.options.fontFamily = buildFontFamily(settings.fontFamily)
     terminal.options.fontSize = settings.fontSize
     terminal.options.scrollback = settings.scrollback
     refit()
-  }, [refit, settings.fontFamily, settings.fontSize, settings.scrollback])
+  }, [refit, settings.fontSize, settings.scrollback])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const apply = () => {
+      if (!cancelled && terminalRef.current) {
+        terminalRef.current.options.fontFamily = buildFontFamily(settings.fontFamily)
+        refit()
+      }
+    }
+
+    // Dosya okunamasa da ad atanır; tarayıcı yedek yazı tipine geçer.
+    void loadTerminalFont(settings.fontFamily).then(apply, apply)
+
+    return () => {
+      cancelled = true
+    }
+  }, [refit, settings.fontFamily])
 
   // Tarayıcı aynı anda az sayıda WebGL bağlamına izin verir; yalnızca görünen sekme kullanır.
   useEffect(() => {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../i18n/i18n.dart';
 import '../services/terminal_settings.dart';
 import '../theme/app_theme.dart';
+import '../theme/terminal_fonts.dart';
 import '../theme/terminal_theme.dart';
 
 class TerminalSettingsPage extends StatelessWidget {
@@ -62,8 +63,26 @@ class TerminalSettingsPage extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.clip,
                     softWrap: false,
-                    style: buildTerminalStyle(settings.fontSize).toTextStyle(color: AppColors.greenSoft),
+                    style: buildTerminalStyle(settings).toTextStyle(color: AppColors.greenSoft),
                   ),
+                ),
+                const SizedBox(height: 24),
+                Text(tr('Yazı tipi'), style: theme.titleMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final font in ['', ...terminalFonts])
+                      ChoiceChip(
+                        label: Text(
+                          font.isEmpty ? tr('Varsayılan') : font,
+                          style: TextStyle(fontFamily: font.isEmpty ? 'monospace' : font),
+                        ),
+                        selected: settings.fontFamily == font,
+                        onSelected: (_) => controller.update(settings.copyWith(fontFamily: font)),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 24),
                 Text(tr('Geçmiş satırı'), style: theme.titleMedium),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:xterm/xterm.dart';
 
+import '../services/terminal_settings.dart';
 import 'appearance_themes.dart';
 
 /// Seçili görünüm temasından xterm teması üretir.
@@ -37,8 +38,8 @@ TerminalTheme buildTerminalTheme() {
   );
 }
 
-TerminalStyle buildTerminalStyle(int fontSize) => TerminalStyle(
-      fontFamily: 'monospace',
-      fontSize: fontSize.toDouble(),
+TerminalStyle buildTerminalStyle(TerminalSettings settings) => TerminalStyle(
+      fontFamily: settings.fontFamily.isEmpty ? 'monospace' : settings.fontFamily,
+      fontSize: settings.fontSize.toDouble(),
       height: 1.1,
     );

@@ -28,3 +28,112 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/LICENSES.txt
+  fonts:
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
+          weight: 700
+    - family: Fira Code
+      fonts:
+        - asset: assets/fonts/FiraCode-Regular.ttf
+        - asset: assets/fonts/FiraCode-Bold.ttf
+          weight: 700
+    - family: Cascadia Code
+      fonts:
+        - asset: assets/fonts/CascadiaCode-Regular.ttf
+        - asset: assets/fonts/CascadiaCode-Bold.ttf
+          weight: 700
+    - family: Source Code Pro
+      fonts:
+        - asset: assets/fonts/SourceCodePro-Regular.ttf
+        - asset: assets/fonts/SourceCodePro-Bold.ttf
+          weight: 700
+    - family: IBM Plex Mono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+        - asset: assets/fonts/IBMPlexMono-Bold.ttf
+          weight: 700
+    - family: Ubuntu Mono
+      fonts:
+        - asset: assets/fonts/UbuntuMono-Regular.ttf
+        - asset: assets/fonts/UbuntuMono-Bold.ttf
+          weight: 700
+    - family: Roboto Mono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Regular.ttf
+        - asset: assets/fonts/RobotoMono-Bold.ttf
+          weight: 700
+    - family: Inconsolata
+      fonts:
+        - asset: assets/fonts/Inconsolata-Regular.ttf
+        - asset: assets/fonts/Inconsolata-Bold.ttf
+          weight: 700
+    - family: Geist Mono
+      fonts:
+        - asset: assets/fonts/GeistMono-Regular.ttf
+        - asset: assets/fonts/GeistMono-Bold.ttf
+          weight: 700
+    - family: Google Sans Code
+      fonts:
+        - asset: assets/fonts/GoogleSansCode-Regular.ttf
+        - asset: assets/fonts/GoogleSansCode-Bold.ttf
+          weight: 700
+    - family: Victor Mono
+      fonts:
+        - asset: assets/fonts/VictorMono-Regular.ttf
+        - asset: assets/fonts/VictorMono-Bold.ttf
+          weight: 700
+    - family: Intel One Mono
+      fonts:
+        - asset: assets/fonts/IntelOneMono-Regular.ttf
+        - asset: assets/fonts/IntelOneMono-Bold.ttf
+          weight: 700
+    - family: Space Mono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
+    - family: Red Hat Mono
+      fonts:
+        - asset: assets/fonts/RedHatMono-Regular.ttf
+        - asset: assets/fonts/RedHatMono-Bold.ttf
+          weight: 700
+    - family: Martian Mono
+      fonts:
+        - asset: assets/fonts/MartianMono-Regular.ttf
+        - asset: assets/fonts/MartianMono-Bold.ttf
+          weight: 700
+    - family: Overpass Mono
+      fonts:
+        - asset: assets/fonts/OverpassMono-Regular.ttf
+        - asset: assets/fonts/OverpassMono-Bold.ttf
+          weight: 700
+    - family: Kode Mono
+      fonts:
+        - asset: assets/fonts/KodeMono-Regular.ttf
+        - asset: assets/fonts/KodeMono-Bold.ttf
+          weight: 700
+    - family: Anonymous Pro
+      fonts:
+        - asset: assets/fonts/AnonymousPro-Regular.ttf
+        - asset: assets/fonts/AnonymousPro-Bold.ttf
+          weight: 700
+    - family: Courier Prime
+      fonts:
+        - asset: assets/fonts/CourierPrime-Regular.ttf
+        - asset: assets/fonts/CourierPrime-Bold.ttf
+          weight: 700
+    - family: Xanh Mono
+      fonts:
+        - asset: assets/fonts/XanhMono-Regular.ttf
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323-Regular.ttf
+    - family: Doto
+      fonts:
+        - asset: assets/fonts/Doto-Regular.ttf
+        - asset: assets/fonts/Doto-Bold.ttf
+          weight: 700

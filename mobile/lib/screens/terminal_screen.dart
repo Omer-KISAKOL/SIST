@@ -437,8 +437,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
                                       focusNode: _terminalFocus,
                                       autofocus: false,
                                       theme: buildTerminalTheme(),
-                                      textStyle:
-                                          buildTerminalStyle(TerminalSettingsController.instance.value.fontSize),
+                                      textStyle: buildTerminalStyle(TerminalSettingsController.instance.value),
                                       backgroundOpacity: 1,
                               ),
                             ),
