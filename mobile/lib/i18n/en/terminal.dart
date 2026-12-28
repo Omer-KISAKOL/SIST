@@ -8,6 +8,8 @@ const Map<String, String> enTerminal = {
   'Tümünü seç': 'Select all',
   'Yazıyı küçült': 'Smaller text',
   'Yazıyı büyüt': 'Larger text',
+  'Yazı tipi': 'Font',
+  'Varsayılan': 'Default',
   'Yazı boyutu': 'Font size',
   'Geçmiş satırı': 'Scrollback lines',
   'Geriye kaydırılabilen satır sayısı. Yeni açılan sekmelerde geçerli olur.':
@@ -16,7 +18,7 @@ const Map<String, String> enTerminal = {
   'Kapalıyken bağlı terminal sekmeleri onay istemeden kapanır.':
       'When off, connected terminal tabs close without asking.',
   'Varsayılanlara dön': 'Reset to defaults',
-  'Yazı boyutu, geçmiş ve kapatma onayı': 'Font size, scrollback and close confirmation',
+  'Yazı tipi ve boyutu, geçmiş, kapatma onayı': 'Font, font size, scrollback and close confirmation',
   'Sekme kapatılsın mı?': 'Close tab?',
   '"{name}" bağlı. Kapatırsanız oturum sonlanır.': '"{name}" is connected. Closing it ends the session.',
   'Bir daha sorma': 'Don\'t ask again',

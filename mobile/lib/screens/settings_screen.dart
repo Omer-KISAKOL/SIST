@@ -49,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
             SettingsTile(
               icon: Icons.terminal,
               title: tr('Terminal'),
-              subtitle: tr('Yazı boyutu, geçmiş ve kapatma onayı'),
+              subtitle: tr('Yazı tipi ve boyutu, geçmiş, kapatma onayı'),
               onTap: () => _open(context, const TerminalSettingsPage()),
             ),
             SettingsTile(

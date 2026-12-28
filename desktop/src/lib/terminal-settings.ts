@@ -22,15 +22,20 @@ export const DEFAULT_TERMINAL_SETTINGS: TerminalSettings = {
   confirmClose: true,
 }
 
+// Uygulamayla gelen yazı tipleri burada yer almaz; varsayılan her zaman sistemin yazı tipidir.
 const DEFAULT_FONT_STACK =
-  'ui-monospace, "Cascadia Mono", "Cascadia Code", SFMono-Regular, Menlo, Monaco, Consolas, monospace'
+  'ui-monospace, "Cascadia Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace'
 
 export function clampFontSize(size: number): number {
   return Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(size)))
 }
 
+export function cleanFontName(fontFamily: string): string {
+  return fontFamily.replace(/["\\]/g, '').trim()
+}
+
 export function buildFontFamily(fontFamily: string): string {
-  const name = fontFamily.replace(/["\\]/g, '').trim()
+  const name = cleanFontName(fontFamily)
   return name ? `"${name}", ${DEFAULT_FONT_STACK}` : DEFAULT_FONT_STACK
 }
 
