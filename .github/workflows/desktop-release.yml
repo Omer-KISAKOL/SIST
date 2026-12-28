@@ -87,7 +87,8 @@ jobs:
 
   commit:
     needs: build
-    if: github.ref_name != github.event.repository.default_branch
+    # GitHub bazen macOS makinesi veremiyor; biten sistemin paketi yine de eklenir.
+    if: always() && github.ref_name != github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -108,12 +109,16 @@ jobs:
           merge-multiple: true
       - name: Replace old packages and commit
         run: |
-          (cd server/data/releases/electron && rm -f *.exe *.exe.blockmap *.dmg *.dmg.blockmap *-mac.zip *-mac.zip.blockmap)
+          # Yalnızca yeni paketi gelen sistemin eski dosyaları silinir.
+          cd server/data/releases/electron
+          if [ -f "$GITHUB_WORKSPACE/desktop/release/latest.yml" ]; then rm -f *.exe *.exe.blockmap; fi
+          if [ -f "$GITHUB_WORKSPACE/desktop/release/latest-mac.yml" ]; then rm -f *.dmg *.dmg.blockmap *-mac.zip *-mac.zip.blockmap; fi
+          cd "$GITHUB_WORKSPACE"
           bash scripts/publish-desktop-releases.sh
           version=$(node -p "require('./desktop/package.json').version")
           git lfs install --local
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A server/data/releases server/data/releases.json
-          git commit -m "chore: add desktop $version packages for Windows and macOS"
+          git commit -m "chore: add desktop $version packages"
           git push
