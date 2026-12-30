@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/server_profile.dart';
 import 'profile_service.dart';
+import 'ssh_connector.dart';
 
 /// Sunucu profil listesinin tek kaynağı. Sunucular ekranı ve ayarlar (içe aktarma)
 /// aynı listeyi paylaşır; biri değiştirince diğeri de güncellenir.
@@ -93,6 +94,12 @@ class ProfilesController extends ChangeNotifier {
     await service.deleteProfile(profile);
     profiles = profiles.where((item) => item.id != profile.id).toList();
     notifyListeners();
+
+    // Aynı adresi kullanan başka bir kayıt varsa parmak izi korunur.
+    final hostKey = KnownHostsStore.keyFor(profile.host, profile.port);
+    if (!profiles.any((item) => KnownHostsStore.keyFor(item.host, item.port) == hostKey)) {
+      await KnownHostsStore.instance.remove(profile.host, profile.port);
+    }
   }
 
   void sortByName() {
