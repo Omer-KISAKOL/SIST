@@ -1,8 +1,8 @@
-version: 2.7.2
+version: 2.7.3
 files:
-  - url: SIST Setup 2.7.2.exe
-    sha512: CeaIUzeSchUPnNdQqY5W2Zn4cWg5GWpypSeysekmg4ChqfJ/d+gIF3AUuLxVjVfnraFLK+GevuGXV9nxMIcPMg==
-    size: 115973493
-path: SIST Setup 2.7.2.exe
-sha512: CeaIUzeSchUPnNdQqY5W2Zn4cWg5GWpypSeysekmg4ChqfJ/d+gIF3AUuLxVjVfnraFLK+GevuGXV9nxMIcPMg==
-releaseDate: '2026-12-28T07:00:54.806Z'
+  - url: SIST Setup 2.7.3.exe
+    sha512: iBLdKzRBvFZ9mC+32+tnV2KJEuSU9edjBKBiJiBWb0zm2jNLaDUu0557JUXC2ZD++Ca0kXC7kKOmwjP+C0LjGw==
+    size: 115974437
+path: SIST Setup 2.7.3.exe
+sha512: iBLdKzRBvFZ9mC+32+tnV2KJEuSU9edjBKBiJiBWb0zm2jNLaDUu0557JUXC2ZD++Ca0kXC7kKOmwjP+C0LjGw==
+releaseDate: '2026-12-30T08:20:49.891Z'

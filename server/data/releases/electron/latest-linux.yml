@@ -1,12 +1,12 @@
-version: 2.7.2
+version: 2.7.3
 files:
-  - url: SIST-2.7.2.AppImage
-    sha512: NWtdaWXgFHAkj02auSkkioWtdQtDUNaBWPleax0GJCpRdfeqJyTZiHXJAVKLdcHGG7tK4dUWeIQsobD/Je4Mqg==
-    size: 130766247
-    blockMapSize: 136635
-  - url: SIST-2.7.2.x86_64.rpm
-    sha512: 6xlEifnVnmuUcildAp7fLK0GBGRLTT+cNVJcLeXfQ7XRBTCF3UTFUAezWkftZFW5QvljXudmIp2MDgUEXolwNA==
-    size: 91612317
-path: SIST-2.7.2.AppImage
-sha512: NWtdaWXgFHAkj02auSkkioWtdQtDUNaBWPleax0GJCpRdfeqJyTZiHXJAVKLdcHGG7tK4dUWeIQsobD/Je4Mqg==
-releaseDate: '2026-12-28T06:10:42.868Z'
+  - url: SIST-2.7.3.AppImage
+    sha512: 68gIztaXkaoG9wHBZ6hZAFrjrUwnBvibC72E7Zn0Rt2UIHBKRKF2q+CBeZ5Hxpg1oDGQJep814Mkr/r4BjLYtg==
+    size: 130696874
+    blockMapSize: 136894
+  - url: SIST-2.7.3.x86_64.rpm
+    sha512: pb1GRQZFQrxTkNKhv4yMkRpB0gIw2Ve707HGj7vtG54dNQAB2DKCRu34K69XW/5mQBKiKjtmQTrS4jFkbpRZrw==
+    size: 91553993
+path: SIST-2.7.3.AppImage
+sha512: 68gIztaXkaoG9wHBZ6hZAFrjrUwnBvibC72E7Zn0Rt2UIHBKRKF2q+CBeZ5Hxpg1oDGQJep814Mkr/r4BjLYtg==
+releaseDate: '2026-12-30T08:19:52.514Z'

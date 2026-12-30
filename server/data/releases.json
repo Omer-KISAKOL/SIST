@@ -1,22 +1,22 @@
 {
     "desktop-windows": {
-        "version": "2.7.2",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.2.exe",
+        "version": "2.7.3",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST%20Setup%202.7.3.exe",
         "releaseNotes": ""
     },
     "desktop-linux": {
-        "version": "2.7.2",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.2.AppImage",
+        "version": "2.7.3",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.3.AppImage",
         "releaseNotes": ""
     },
     "desktop-macos": {
-        "version": "2.7.2",
-        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.2-arm64.dmg",
+        "version": "2.7.3",
+        "downloadUrl": "http://188.34.155.223/sist/releases/electron/SIST-2.7.3-arm64.dmg",
         "releaseNotes": ""
     },
     "android": {
-        "version": "0.3.1",
+        "version": "0.3.2",
         "downloadUrl": "http://188.34.155.223/sist/releases/android/SIST.apk",
-        "releaseNotes": "Terminale 22 yazı tipi eklendi: Ayarlar > Terminal. 0.2.2 veya daha eski sürüm kullanıyorsanız \"Güncelle\" düğmesi hata verir: önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk"
+        "releaseNotes": "Sunucu silinince kayıtlı parmak izi de silinir. 0.2.2 veya daha eski sürüm kullanıyorsanız \"Güncelle\" düğmesi hata verir: önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk"
     }
 }
