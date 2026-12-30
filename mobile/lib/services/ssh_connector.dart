@@ -56,6 +56,13 @@ class KnownHostsStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsKey, jsonEncode(all));
   }
+
+  Future<void> remove(String host, int port) async {
+    final all = await _load();
+    if (all.remove(keyFor(host, port)) == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsKey, jsonEncode(all));
+  }
 }
 
 /// Parmak izi onayı için kullanıcıya soru soran işleyici. [TerminalSshApp] kurar.

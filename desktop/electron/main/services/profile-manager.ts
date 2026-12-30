@@ -14,6 +14,8 @@ import type { SyncCloudProfileInput } from '@terminalssh/api-client'
 
 import { authStore } from './auth-store'
 import { cloudProfileService } from './cloud-profile-service'
+import { makeHostKey } from './fingerprint'
+import { knownHostsStore } from './known-hosts-store'
 import { decryptSecret } from './secret-store'
 import { profileStore } from './profile-store'
 
@@ -208,13 +210,28 @@ export class ProfileManager {
   }
 
   async remove(id: string): Promise<void> {
-    if (!this.isCloudMode()) {
+    const removed = this.get(id)
+
+    if (this.isCloudMode()) {
+      await cloudProfileService.removeProfile(id)
+      this.cloudCache = this.cloudCache.filter((profile) => profile.id !== id)
+    } else {
       profileStore.remove(id)
-      return
     }
 
-    await cloudProfileService.removeProfile(id)
-    this.cloudCache = this.cloudCache.filter((profile) => profile.id !== id)
+    if (removed) {
+      this.forgetUnusedHost(removed)
+    }
+  }
+
+  // Aynı adresi kullanan başka bir kayıt varsa parmak izi korunur.
+  private forgetUnusedHost({ host, port }: ServerProfile): void {
+    const hostKey = makeHostKey(host, port)
+    const remaining = this.isCloudMode() ? this.cloudCache : profileStore.list()
+
+    if (!remaining.some((profile) => makeHostKey(profile.host, profile.port) === hostKey)) {
+      knownHostsStore.remove(host, port)
+    }
   }
 
   async sync(): Promise<PublicServerProfile[]> {
