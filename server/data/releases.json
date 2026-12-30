@@ -17,6 +17,6 @@
     "android": {
         "version": "0.3.2",
         "downloadUrl": "http://188.34.155.223/sist/releases/android/SIST.apk",
-        "releaseNotes": "Terminale 22 yazı tipi eklendi: Ayarlar > Terminal. 0.2.2 veya daha eski sürüm kullanıyorsanız \"Güncelle\" düğmesi hata verir: önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk"
+        "releaseNotes": "Sunucu silinince kayıtlı parmak izi de silinir. 0.2.2 veya daha eski sürüm kullanıyorsanız \"Güncelle\" düğmesi hata verir: önce SIST uygulamasını kaldırın, sonra tarayıcıda şu adresi açıp APK'yı kurun: http://188.34.155.223/sist/releases/android/SIST.apk"
     }
 }
